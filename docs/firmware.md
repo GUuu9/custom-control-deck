@@ -4,6 +4,19 @@
 
 The ESP32 handles touchscreen buttons, page changes, PC level adjustments, and the idle screen. It connects to Manager over USB serial or BLE. Application paths and launch commands stay on the computer.
 
+## Package firmware for Manager
+
+Set CCD_VERSION_MAJOR, MINOR and PATCH in src/main.cpp to integers from 0 to 255. Build all profiles in PlatformIO, then package them with Node.js 24 or later in the firmware directory.
+
+```sh
+pio run -e crowpanel28 -e st7789-ft6236 -e ili9488-xpt2046
+node scripts/packageFirmware.mjs
+```
+
+Output goes to `.pio/packages/ccd-<model ID>-<version>.ccd`. Never flash the whole .ccd directly. Create a GitHub release with a matching tag such as `firmware-v0.1.0` and attach the generated .ccd files under their original names. Manager selects the newest compatible stable version with a SHA-256 digest among the last 50 releases. Digests detect corruption but do not authenticate the publisher.
+
+On the default 4 MB ESP32 layout, normal updates write only the app at 0x10000 with a 0x140000-byte limit. Recovery additionally writes 0x1000, 0x8000 and 0xe000. NVS is skipped. There is no automatic rollback after power loss. Review package validation and offsets before adding a different flash layout. Verification byte 7 bit 0x10 advertises the [20, seq] query. The reply is [20, seq, model, major, minor, patch].
+
 ## Select and flash a board
 
 Check the model ID, pins, touch controller, and SD configuration against the [hardware profiles](hardware.md). The default `crowpanel28` environment targets the [standard Elecrow DIS04028H](https://www.elecrow.com/wiki/esp32-display-282727-intelligent-touch-screen-wi-fi26ble-240320-hmi-display.html?h=dis04028h). The `st7789-ft6236` and `ili9488-xpt2046` environments are ESP32 wiring examples. Select the target manually.
@@ -135,6 +148,8 @@ Check that missing data or failed verification preserves the previous font. Test
 ### PC status configuration
 
 Manager follows the time, CPU, and RAM frame with a 14-byte packet containing type 11, display options, month, day, weekday (Sunday = 0), then three pairs of metric ID and little-endian 16-bit value. The low two bits select 24-hour time, 12-hour time, date, or hidden. Bits 2, 3, and 4 enable gauges, numbers, and charging status respectively.
+
+Capability bit 0x20 in verification byte 7 enables plugin screens. Modes 3, 4 and 5 mean canvas, loading and error. Type 19 carries a four-byte start, 20-byte fragments (sequence, little-endian block index, 16 data bytes) and an eight-byte commit. Start from zero or the last frame. Pack four two-bit pixels per byte, low bits first. Swap buffers only after verifying FNV-1a over all 4800 bytes. Both buffers together use up to 9600 bytes. Start and commit acknowledgments have four bytes and touch events have six.
 
 ID 0 is empty. IDs 1–8 represent CPU, RAM, disk, battery, download, upload, GPU, and CPU temperature. Value 65535 means unavailable. Network values below 1000 are KB/s. For other network values, subtract 1000 to get MB/s. Without this packet, the board uses the legacy screen.
 

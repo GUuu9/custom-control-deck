@@ -121,11 +121,19 @@ test('SerialLink reads button events, writes framed status, and stops on close',
   let staged = false;
   let dropIcon = true;
   let dropFont = true;
+  let rejectCanvas = true;
   const receivedFont = new Uint8Array(fontBytes);
   const writable = new WritableStream<Uint8Array>({
     write(chunk) {
       written.push(chunk);
       const [kind, slot, part, high, clear] = chunk.subarray(3);
+      if (kind === 19) {
+        if (chunk[2] === 20) return;
+        const accepted = part === 0 || !rejectCanvas;
+        if (part === 1) rejectCanvas = false;
+        controller.enqueue(encodeSerialFrame(Uint8Array.of(19,slot,part,Number(accepted))));
+        return;
+      }
       if (kind === 18 && chunk[2] === 2) {
         controller.enqueue(encodeSerialFrame(Uint8Array.of(18, slot, 45)));
         return;
@@ -161,7 +169,7 @@ test('SerialLink reads button events, writes framed status, and stops on close',
       if (kind !== 5) return;
       if (clear) icon.fill(0);
       const reply = new Uint8Array(13);
-      reply.set([5, slot, part, high, clear ? 0 : 1, 64, 1, staged ? 192 : 0, 3]);
+      reply.set([5, slot, part, high, clear ? 0 : 1, 64, 1, staged ? 224 : 0, 3]);
       const view = new DataView(reply.buffer);
       view.setUint32(9, clear ? 0 : fingerprint(icon), true);
       controller.enqueue(encodeSerialFrame(reply));
@@ -274,6 +282,22 @@ test('SerialLink reads button events, writes framed status, and stops on close',
     written.length = 0;
     await link.sync(mapped, state, options);
     assert.deepEqual(written.map(p => p[3]), [1]);
+    const canvas = { key:'sample.view', pixels:new Uint8Array(4800), interactive:false,
+      status:(message: string) => assert.equal(message,''), gesture:() => {} };
+    const screen = state.slice();
+    screen[5] = 3;
+    canvas.pixels[4799] = 1;
+    written.length = 0;
+    await link.sync(mapped,screen,{...options,canvas});
+    const fragments = () => written.filter(p => p[3] === 19 && p[2] === 20);
+    assert.deepEqual(fragments().map(p => p[5]+256*p[6]),[299,299]);
+    written.length = 0;
+    await link.sync(mapped,screen,{...options,canvas});
+    assert.equal(fragments().length,0);
+    const pixels = canvas.pixels.slice();
+    pixels[0] = 9;
+    await link.sync(mapped,screen,{...options,canvas:{...canvas,pixels}});
+    assert.deepEqual(fragments().map(p => p[5]+256*p[6]),[0]);
   } finally {
     Reflect.deleteProperty(globalThis, 'document');
     Reflect.deleteProperty(globalThis, 'Image');

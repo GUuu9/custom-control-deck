@@ -3,7 +3,7 @@ import type { Catalog, Visual } from '../../shared/pluginSdk.ts';
 import { keys as shortcutKeys, modifiers, shortcutLabel } from '../../shared/shortcut.ts';
 import { models, selectedModel } from '../utils/models.ts';
 import { defaultLanguage, pluginText, t, setLanguage, type Language } from '../../shared/language.ts';
-import { PluginEditor } from './pluginEditor.tsx';
+import { PluginEditor, PluginActions } from './pluginEditor.tsx';
 import { displays, displayText, keys, type Display, type Readings } from '../../shared/status.ts';
 import { colonOffset } from '../utils/clockFont.ts';
 import { art } from '../utils/dashboardArt.ts';
@@ -347,11 +347,14 @@ export function Deck({ initialLanguage = defaultLanguage }: { initialLanguage?: 
   }
   return <main>
     <article>
-      <Panel language={language} changeLanguage={changeLanguage} languageError={languageError}
+      <Panel plugins={catalog.plugins} language={language} changeLanguage={changeLanguage} languageError={languageError}
         layout={layout} setLayout={setLayout} tab={tab} setTab={setTab} onExecution={setMessage}
         previewMetrics={[...preview.values()].map(b => b.display).filter(Boolean).join(',')} onReadings={setReadings}
         model={model} setModel={setModel} grid={grid} setDeviceSlots={setDeviceSlots} pageCount={savedPages} buttons={syncedButtons} theme={theme} setTheme={setTheme} colors={colors}
         custom={custom} setCustom={setCustom} ready={ready} enabled={!locked && !dirty}/>
+      <section className="panel plugin-manager" hidden={tab !== 'plugins'} aria-label={t('Plugins')}>
+        <PluginEditor catalog={catalog} update={setCatalog} locked={locked} dirty={dirty}/>
+      </section>
       <div className="layout" hidden={tab !== 'edit'}>
         <section>
           <div className="row"><h2>{t("Deck preview")}</h2><small>{visible.length} / {pageCount * perPage} {t("assigned")} · {t('Page limit {0}', maxPages)}</small></div>
@@ -489,7 +492,7 @@ export function Deck({ initialLanguage = defaultLanguage }: { initialLanguage?: 
               </div>
               {shortcut && <p><kbd>{shortcutLabel(shortcut)}</kbd></p>}
               <p>{t('Sent to the active app. On Mac, allow Accessibility and Automation.')}</p>
-            </> : selected === 'plugin' ? <PluginEditor catalog={catalog} update={setCatalog} key={id} value={plugin} locked={locked} dirty={dirty}
+            </> : selected === 'plugin' ? <PluginActions plugins={catalog.plugins} key={id} value={plugin} locked={locked} manage={() => setTab('plugins')}
               select={(plugin, file) => edit({ id, plugin, file })}/> : selected === 'display' ? <>
               <label>{t("Display item")}<select disabled={locked} value={display ?? ''} onChange={e => {
                 const key = e.target.value as Display;

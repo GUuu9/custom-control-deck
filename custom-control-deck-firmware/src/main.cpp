@@ -32,7 +32,8 @@ void orient() {
 
 constexpr int iconSide=64, iconBytes=64*2+iconSide*iconSide*6/8;
 static_assert(iconBytes==200*16,"icon packet count");
-#include "iconTransfer.h"
+#include "pluginCanvas.h"
+PluginCanvas canvas;
 IconStorage<baseSlots,capacity,iconBytes> icons;
 IconTransfer transfer;
 static_assert(sizeof transfer.bytes==iconBytes,"icon staging size");
@@ -182,9 +183,17 @@ void dashboard();
 uint8_t brightness=100, sensitivity=3;
 static_assert(backlightDuty(10)==26 && backlightDuty(100)==255,"backlight range");
 
+// The release packager checks this marker against the tag and board profile.
+#define CCD_VERSION_MAJOR 0
+#define CCD_VERSION_MINOR 1
+#define CCD_VERSION_PATCH 0
+constexpr char firmwareBuild[]="CCD-FW/1:" CCD_STRING(CCD_MODEL_ID) ":"
+  CCD_STRING(CCD_VERSION_MAJOR) "." CCD_STRING(CCD_VERSION_MINOR) "." CCD_STRING(CCD_VERSION_PATCH) ";";
+
 void setup() {
   Serial.setRxBufferSize(4096);
   Serial.begin(115200);
+  Serial.println(firmwareBuild);
   lcd.init();
   lcd.setSwapBytes(true); // Manager icons and SD photos are little-endian RGB565.
   lcd.setRotation(1);
@@ -228,8 +237,36 @@ void setup() {
   dashboard();
 }
 
+bool canvasReady() {
+  return mode==3 && canvas.active && canvas.portrait==bool(layout.flags&1);
+}
+
 void dashboard() {
   const Grid& g=layout.grid();
+  if (live && mode>=3) {
+    const auto *c=theme==3 ? customPalette : themes[theme];
+    if (!canvasReady()) {
+      lcd.fillScreen(c[0]);
+      lcd.setTextDatum(MC_DATUM);
+      lcd.setTextColor(c[6],c[0]);
+      lcd.drawString(mode==5 ? "Unable to load" : "Loading",g.width/2,g.height/2,2);
+      if (mode!=5) waitingDots(millis(),true,24,c[4],c[3]);
+      return;
+    }
+    const uint16_t palette[]={c[0],c[2],c[4],c[6]};
+    const int w=canvas.portrait?120:160, h=canvas.portrait?160:120;
+    uint16_t row[panelLong];
+    lcd.startWrite();
+    for (int y=0;y<g.height;y++) {
+      for (int x=0;x<g.width;x++) {
+        int i=(y*h/g.height)*w+x*w/g.width;
+        row[x]=palette[(canvas.active[i/4]>>((i%4)*2))&3];
+      }
+      lcd.pushImage(0,y,g.width,1,row);
+    }
+    lcd.endWrite();
+    return;
+  }
   if (live && mode!=2) { paintDashboard(true,true,true,true); return; }
   lcd.fillScreen(TFT_BLACK);
   lcd.setTextDatum(MC_DATUM);
@@ -288,6 +325,29 @@ void setOrientation(uint8_t flags) {
 
 void receive(Packet &p) {
   auto b=p.bytes;
+  if (live && mode>=3 && b[0]==19 && p.length>=3) {
+    received=millis();
+    if (p.length==20) {
+      canvas.append(b[1],b[2]+256*b[3],b+4);
+      return;
+    }
+    bool ok=false;
+    if (p.length==4 && b[2]==0 && b[3]<=1) ok=canvas.begin(b[1],b[3]);
+    else if (p.length==8 && b[2]==1 && (b[3]&1)==(layout.flags&1)) {
+      uint32_t hash;
+      memcpy(&hash,b+4,4);
+      ok=canvas.commit(b[1],hash,b[3]);
+      if (ok && idle && mode==3) dashboard();
+    } else return;
+    uint8_t reply[]={19,b[1],b[2],uint8_t(ok)};
+    sendReply(reply,sizeof reply);
+    return;
+  }
+  if (live && b[0]==20 && p.length==2) {
+    uint8_t reply[]={20,b[1],CCD_MODEL_ID,CCD_VERSION_MAJOR,CCD_VERSION_MINOR,CCD_VERSION_PATCH};
+    sendReply(reply,sizeof reply);
+    return;
+  }
   if (live && b[0]==18 && p.length==2) {
     uint8_t reply[]={18,b[1],uint8_t(icons.available)};
     sendReply(reply,sizeof reply);
@@ -356,7 +416,7 @@ void receive(Packet &p) {
     uint8_t reply[13]={5,b[1],b[2],b[3],uint8_t(hasIcon[id])};
     reply[5]=iconSide;
     reply[6]=1; // supports custom clock fonts
-    reply[7]=0xc0 | (clockFont.active ? 1 : 0); // staged icons, board profiles, font active
+    reply[7]=0xf0 | (clockFont.active ? 1 : 0); // staged icons, profiles, canvas, version, font active
 #ifdef CCD_MODEL_ID
     static_assert(CCD_MODEL_ID>0 && CCD_MODEL_ID<256,"Model ID must fit the reserved byte");
     reply[8]=CCD_MODEL_ID;
@@ -496,7 +556,8 @@ void receive(Packet &p) {
     return;
   }
   if (p.length!=7 || b[0]!=1 || b[1]>100 || b[2]>100 || b[3]>23 || b[4]>59 ||
-      b[5]>2 || b[6]<5 || b[6]>120) return;
+      b[5]>5 || b[6]<5 || b[6]>120) return;
+  if (!live || (mode>=3 && b[5]<3)) canvas=PluginCanvas{};
   bool modeChanged=mode!=b[5], timeChanged=hours!=b[3] || minutes!=b[4];
   bool cpuChanged=cpu!=b[1], ramChanged=ram!=b[2];
   cpu=b[1]; ram=b[2]; hours=b[3]; minutes=b[4]; mode=b[5]; timeoutMs=b[6]*1000UL;
@@ -512,12 +573,13 @@ void receive(Packet &p) {
     for (int i=0;i<capacity;i++) if (tile[i]==9) drawButton(i);
   }
   else if (idle && modeChanged) dashboard();
-  else if (idle && mode!=2 && (timeChanged || (mode==0 && !pcStatus[0] && (cpuChanged || ramChanged))))
+  else if (idle && mode<2 && (timeChanged || (mode==0 && !pcStatus[0] && (cpuChanged || ramChanged))))
     paintDashboard(timeChanged,cpuChanged,ramChanged,false);
 }
 
 void loop() {
-  static bool pressed=false, waking=false;
+  static bool pressed=false, waking=false, interacting=false;
+  static uint8_t gestureFrame=0;
   static TapGuard tap;
   static uint32_t began=0;
   static int startX=0, startY=0, dx=0, dy=0;
@@ -568,6 +630,7 @@ void loop() {
   if (!live) {
     waitingDots(millis());
     clockFont.pending.reset();
+    if (canvas.active || canvas.staging) canvas=PluginCanvas{};
     pressed=false;
     tap=TapGuard{};
     slideDirection=0;
@@ -597,6 +660,10 @@ void loop() {
     delay(8);
     return;
   }
+  if (idle && (mode==4 || (mode==3 && !canvasReady()))) {
+    const auto *c=theme==3 ? customPalette : themes[theme];
+    waitingDots(millis(),false,24,c[4],c[3]);
+  }
   if (!idle && !pressed && millis()-touched>=timeoutMs) { idle=true; dashboard(); }
   uint16_t x,y;
   const auto touch=Touch::read(x,y,sensitivity);
@@ -606,7 +673,9 @@ void loop() {
       pressed=true;
       began=touched;
       waking=idle;
-      if (idle) { idle=false; draw(); }
+      interacting=idle && canvasReady() && canvas.interactive;
+      gestureFrame=canvas.displayed;
+      if (idle && !interacting) { idle=false; draw(); }
       startX=x; startY=y;
     }
     dx=int(x)-startX; dy=int(y)-startY;
@@ -631,6 +700,19 @@ void loop() {
     tap=TapGuard{};
     if (!pressed) { delay(15); return; }
     pressed=false;
+    if (interacting) {
+      interacting=false;
+      if (millis()-began>=750 || !canvasReady() || !canvas.interactive) {
+        idle=false; touched=millis(); draw();
+      } else if (gestureFrame==canvas.displayed) {
+        const auto g=layout.grid();
+        auto px=[&](int v){ return uint8_t(constrain(v,0,g.width-1)*(canvas.portrait?120:160)/g.width); };
+        auto py=[&](int v){ return uint8_t(constrain(v,0,g.height-1)*(canvas.portrait?160:120)/g.height); };
+        uint8_t event[]={19,gestureFrame,px(startX),py(startY),px(startX+dx),py(startY+dy)};
+        sendReply(event,sizeof event);
+      }
+      return;
+    }
     int next=page+layout.swipe(dx,dy);
     int pos=layout.grid(pages>1).slot(startX,startY);
     if (!waking && next!=page && next>=0 && next<pages) {

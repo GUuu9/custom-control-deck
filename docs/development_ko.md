@@ -107,3 +107,15 @@ Linux만 필요하면 `build:linux`를 사용한다. 전체 빌드는 macOS 패�
 - 사용자 아이콘은 투명 PNG와 가로 사진을 여러 칸에 지정하고 다른 페이지로 이동한 뒤 저장한다. 재시작 후 유지되는지, 기본 아이콘 복원과 전체 취소가 의도대로 동작하는지 확인한다.
 - 창을 닫아도 트레이에서 연결을 유지하고 완전히 종료하면 포트가 해제되어야 한다.
 - 펌웨어 검사는 [장치 프로필 검증](hardware_ko.md#검증), 플러그인은 [SDK 검증](pluginSdk_ko.md#검증-순서)을 따른다.
+
+## 버전별 배포 파일 보관
+
+저장소 루트에서 Node.js 24.22.1 이상으로 실행한다. 빌드나 GitHub 업로드는 수행하지 않는다.
+
+```sh
+node scripts/archive.mjs
+```
+
+- `node scripts/archive.mjs manager`는 설치 파일 이름에서 버전을 읽어 `releases/manager/v<버전>/`에 복사한다. 실행 폴더, 디버그 로그와 blockmap은 제외한다.
+- `node scripts/archive.mjs firmware`는 빌드가 있는 모델만 대상으로 앱의 모델·버전을 검사하고 `releases/firmware/v<버전>/<환경>/`에 .ccd와 각 .bin, 라이선스를 보관한다. Manager에서 초기 설치·복구 시 .ccd를 선택한다. .ccd 전체를 직접 플래시에 기록하면 안 된다.
+- 각 폴더의 `SHA256SUMS.txt`로 파일을 확인한다. 동일한 파일은 건너뛰며 다른 플랫폼을 나중에 추가할 수 있다. 같은 이름의 파일 내용이 달라지면 중단한다. 새 배포본은 버전을 올려 다시 빌드한다. 원본과 GitHub 릴리스는 유지되며 루트 releases 폴더는 Git 추적 대상에서 제외한다.

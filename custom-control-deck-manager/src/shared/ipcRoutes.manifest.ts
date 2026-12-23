@@ -1,5 +1,6 @@
 import type { IpcRoute } from './ipc.contract.ts';
 export const ipcRoutes: readonly IpcRoute[] = Object.freeze([
+  { path: '/firmware', method: 'firmware', channel: 'deck:firmware', payload: true },
   { path: '/restore-device', method: 'restoreDevice', channel: 'deck:restoreDevice', payload: true },
   { path: '/remember-ble', method: 'rememberBle', channel: 'deck:rememberBle' },
   { path: '/open-serial', method: 'openSerial', channel: 'deck:openSerial' },

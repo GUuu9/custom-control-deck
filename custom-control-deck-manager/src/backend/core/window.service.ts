@@ -1,5 +1,6 @@
 import { t, setLanguage } from '../../shared/language.ts';
 import { profileFile } from './profile.ts';
+import { FirmwareService } from '../services/firmware.service.ts';
 import { WindowsSerial } from '../services/windowsSerial.ts';
 import { permitsPort, portKey, savedPortId } from './serialPort.ts';
 import { BluetoothSearch } from './bluetoothSearch.ts';
@@ -18,6 +19,7 @@ export class WindowService implements Disposable {
   private quitting = false;
   private selectedPort?: Electron.SerialPort;
   private savedPort = '';
+  private updatePort = '';
 
   private savedBle = '';
   private restoring: 'ble' | 'serial' | null = null;
@@ -34,9 +36,9 @@ export class WindowService implements Disposable {
 
   async restoreDevice(kind: unknown) {
     const contents = this.window?.webContents;
-    if (!contents || contents.getURL() !== this.pageUrl || this.restoring ||
+    if (this.firmware.flashing || !contents || contents.getURL() !== this.pageUrl || this.restoring ||
         (kind !== 'ble' && kind !== 'serial')) return false;
-    if (!(kind === 'ble' ? this.savedBle : this.savedPort)) return false;
+    if (!(kind === 'ble' ? this.savedBle : this.updatePort || this.savedPort)) return false;
     this.restoring = kind;
     try {
       // A fixed event starts the chooser in the local page. Never inject device data.
@@ -52,8 +54,16 @@ export class WindowService implements Disposable {
   }
 
   readonly windowsSerial = new WindowsSerial();
+  readonly firmware = new FirmwareService();
+  async firmwareRequest(input: unknown) {
+    const port = this.selectedPort;
+    const result = await this.firmware.handle(input,port,() => this.windowsSerial.close());
+    if (port && result && typeof result === 'object' && 'ok' in result && result.ok) this.updatePort = portKey(port);
+    return result;
+  }
 
   openSerial() {
+    if (this.firmware.flashing) return null;
     return this.windowsSerial.open(this.selectedPort?.portName);
   }
 
@@ -75,6 +85,7 @@ export class WindowService implements Disposable {
     this.restoring = null;
     this.windowsSerial.close();
     this.selectedPort = undefined;
+    this.updatePort = '';
     this.bluetooth.cancel();
     this.answer?.({ confirmed: false });
     this.answer = undefined;
@@ -131,17 +142,19 @@ export class WindowService implements Disposable {
     }
     session.on('select-serial-port', (event, portList, webContents, callback) => {
       event.preventDefault();
-      if (webContents !== window.webContents || webContents.getURL() !== this.pageUrl || !portList.length) {
+      if (this.firmware.flashing || webContents !== window.webContents || webContents.getURL() !== this.pageUrl || !portList.length) {
         callback('');
         return;
       }
       if (this.restoring === 'serial') {
         this.restoring = null;
-        const id = savedPortId(portList, this.savedPort);
+        const id = savedPortId(portList, this.updatePort || this.savedPort);
+        this.updatePort = '';
         this.selectedPort = portList.find(port => port.portId === id);
         callback(id);
         return;
       }
+      this.updatePort = '';
       const choices = portList.slice(0, 8);
       void dialog.showMessageBox(window, {
         message: t("Choose a USB serial port"),
@@ -199,7 +212,7 @@ export class WindowService implements Disposable {
     this.updateTrayMenu();
     this.tray.on('click', show);
     app.on('activate', show);
-    app.on('before-quit', () => { this.quitting = true; });
+    app.on('before-quit', () => { this.quitting = !this.firmware.flashing; });
     window.on('close', event => {
       if (!this.quitting && !this.disposed) { event.preventDefault(); window.hide(); }
     });

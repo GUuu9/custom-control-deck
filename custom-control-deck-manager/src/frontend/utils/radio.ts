@@ -56,7 +56,16 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+export interface IdleCanvas {
+  key: string;
+  pixels?: Uint8Array;
+  interactive: boolean;
+  gesture: (points: number[]) => void;
+  status: (message: string) => void;
+}
+
 export interface DeckColors {
+  canvas?: IdleCanvas;
   button: string; background: string; theme?: Theme; layout?: number; brightness?: number; sensitivity?: number; status?: Uint8Array;
   pageCount?: number;
   grid?: ButtonGrid;
@@ -102,6 +111,7 @@ async function renderIcon(iconUrl: string, fill: string): Promise<Uint8Array> {
 }
 
 export interface DeckLink {
+  readonly firmwareVersion?: string;
   readonly capacity: number | undefined;
   identify(frame: Uint8Array): Promise<number>;
   connect(showCode: (code: string) => Promise<boolean>, press: Press, lost: () => void): Promise<void>;
@@ -189,6 +199,7 @@ export function displayMap(buttons: ButtonInfo[], size = legacySlots) {
 }
 
 class ButtonSync {
+  firmwareVersion?: string;
   capacity?: number;
   private orientation?: number;
   private grid = defaultGrid;
@@ -200,6 +211,9 @@ class ButtonSync {
   private displays = displayMap([]);
   private levels = levelMap([]);
   private sent: SentButton[] = [];
+  private canvasSupported = false;
+  private canvas?: { key: string; pixels: Uint8Array; flags: number; seq: number };
+  private gesture?: IdleCanvas['gesture'];
   private fontSupported = false;
   private activeFont: Uint8Array | null | undefined;
   private failedFont?: Uint8Array | null;
@@ -207,6 +221,10 @@ class ButtonSync {
   private pending?: (reply?: DataView) => void;
 
   receive(reply: DataView) {
+    if (reply.byteLength === 6 && reply.getUint8(0) === 19 && reply.getUint8(1) === this.canvas?.seq) {
+      this.gesture?.([2,3,4,5].map(i => reply.getUint8(i)));
+      return;
+    }
     if (reply.byteLength >= 2) this.pending?.(reply);
   }
 
@@ -272,6 +290,8 @@ class ButtonSync {
       if (isClosed()) break;
       const reply = await this.verify(0, false, write);
       if (reply) {
+        this.canvas = undefined;
+        this.canvasSupported = !!(reply.getUint8(7) & 0x20);
         this.staged = !!(reply.getUint8(7) & 0x80);
         if (reply.getUint8(7) & 0x40) {
           const seq = ++this.sequence & 255;
@@ -279,6 +299,13 @@ class ButtonSync {
             r.byteLength === 3 && r.getUint8(0) === 18 && r.getUint8(1) === seq);
           if (!info || !info.getUint8(2)) continue;
           this.capacity = info.getUint8(2);
+        }
+        this.firmwareVersion = undefined;
+        if (reply.getUint8(7) & 0x10) {
+          const seq = ++this.sequence & 255;
+          const version = await this.request(Uint8Array.of(20,seq),write,r =>
+            r.byteLength === 6 && r.getUint8(0) === 20 && r.getUint8(1) === seq && r.getUint8(2) === reply.getUint8(8));
+          if (version) this.firmwareVersion = [3,4,5].map(i => version.getUint8(i)).join('.');
         }
         return reply.getUint8(8);
       }
@@ -339,6 +366,37 @@ class ButtonSync {
     }
   }
 
+  private async sendCanvas(view: IdleCanvas, portrait: number, write: Write, closed: () => boolean) {
+    const { pixels, key } = view;
+    if (!pixels || pixels.length !== 4800) return false;
+    const flags = portrait | (view.interactive ? 2 : 0);
+    const previous = this.canvas;
+    if (previous?.key === key && previous.flags === flags && pixels.every((v,i) => v === previous.pixels[i])) return true;
+    const hash = fingerprint(pixels);
+    for (let attempt=0; attempt<2 && !closed(); attempt++) {
+      const seq = ++this.sequence & 255;
+      const base = !attempt && previous?.key === key && previous.flags === flags ? previous.pixels : undefined;
+      const confirm = async (op: number, ...args: number[]) => {
+        const reply = await this.request(Uint8Array.of(19,seq,op,...args), write, r =>
+          r.byteLength === 4 && r.getUint8(0) === 19 && r.getUint8(1) === seq && r.getUint8(2) === op);
+        return reply?.getUint8(3) === 1;
+      };
+      if (!await confirm(0,base ? 1 : 0)) continue;
+      for (let i=0;i<pixels.length;i+=16) {
+        if (closed()) return false;
+        const block = pixels.subarray(i,i+16);
+        if (block.every((v,j) => v === (base?.[i+j] ?? 0))) continue;
+        await write(Uint8Array.of(19,seq,i>>4,i>>12,...block));
+      }
+      if (await confirm(1,flags,hash,hash>>>8,hash>>>16,hash>>>24)) {
+        this.canvas = { key, flags, pixels, seq };
+        return true;
+      }
+    }
+    this.canvas = undefined;
+    return false;
+  }
+
   async send(buttons: ButtonInfo[], frame: Uint8Array, colors: DeckColors | undefined,
     isClosed: () => boolean, write: Write) {
     const now = Date.now();
@@ -348,6 +406,17 @@ class ButtonSync {
       this.activeFont = undefined;
       this.failedFont = undefined;
       this.refreshAt = 0;
+      this.canvas = undefined;
+    }
+    const view = colors?.canvas;
+    this.gesture = view?.interactive && view.key === this.canvas?.key && view.pixels ? view.gesture : undefined;
+    if (!view) this.canvas = undefined;
+    else {
+      frame = frame.slice();
+      if (!this.canvasSupported) {
+        frame[5] = 1;
+        view.status(t('Update the firmware to use plugin screens.'));
+      } else if (frame[5] === 3 && this.canvas?.key !== view.key) frame[5] = 4;
     }
     await write(frame);
     const refresh = now >= this.refreshAt;
@@ -459,6 +528,19 @@ class ButtonSync {
     if (colors?.font !== undefined && !isClosed()) {
       await this.sendFont(colors.font, colors.fontStatus ?? (() => {}), isClosed, write);
     }
+    if (view && this.canvasSupported && !isClosed()) {
+      if (view.pixels) {
+        const ok = await this.sendCanvas(view,flags & 1,write,isClosed);
+        if (!isClosed()) {
+          this.gesture = ok && view.interactive ? view.gesture : undefined;
+          view.status(ok ? '' : t('Screen transfer failed. Retrying…'));
+          if (!ok || frame[5] !== 3) {
+            frame[5] = ok ? 3 : 5;
+            await write(frame);
+          }
+        }
+      } else view.status('');
+    }
     this.lastSync = Date.now();
     if (refresh) this.refreshAt = this.lastSync + 5000;
   }
@@ -486,6 +568,7 @@ export class Radio implements DeckLink {
   private previous = -1;
   private syncState = new ButtonSync();
   get capacity() { return this.syncState.capacity; }
+  get firmwareVersion() { return this.syncState.firmwareVersion; }
   private writing = false;
   private closed = false;
   private stopListener?: () => void;
@@ -573,6 +656,12 @@ export class Radio implements DeckLink {
   }
 }
 
+export async function chooseRecoveryPort() {
+  const serial = (navigator as Navigator & { serial?: SerialApi }).serial;
+  if (!serial) throw Error('Serial unavailable');
+  await serial.requestPort();
+}
+
 export interface SerialPortLike {
   open(options: { baudRate: number }): Promise<void>;
   close(): Promise<void>;
@@ -606,6 +695,7 @@ export class SerialLink implements DeckLink {
   private previous = -1;
   private syncState = new ButtonSync();
   get capacity() { return this.syncState.capacity; }
+  get firmwareVersion() { return this.syncState.firmwareVersion; }
   private writing = false;
   private closed = false;
   private ready = false;

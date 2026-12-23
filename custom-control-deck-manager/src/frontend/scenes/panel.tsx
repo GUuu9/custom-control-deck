@@ -1,8 +1,11 @@
 import type { ButtonGrid } from '../../shared/deck.ts';
 import { models, selectedModel, modelError } from '../utils/models.ts';
-import { t, languages, type Language } from '../../shared/language.ts';
+import type { Plugin } from '../../shared/plugins.ts';
+import { pluginText, t, languages, type Language } from '../../shared/language.ts';
 import appIcon from '../resource/appIcon.png';
+import { drawCanvas, useIdleCanvas } from '../utils/idleCanvas.ts';
 import { keys, loadStatus, names, readingsPacket, statusPacket, type Readings } from '../../shared/status.ts';
+import { FirmwarePanel } from './firmwarePanel.tsx';
 import { StatusEditor } from './statusEditor.tsx';
 import { loadClockFont, renderClockFont, type LocalFont } from '../utils/clockFont.ts';
 import { openWindowsPort } from '../utils/windowsPort.ts';
@@ -107,9 +110,10 @@ export function loadTheme() {
   return index === 3 ? parsePalette(localStorage.getItem('customPalette')) ?? 0 : index;
 }
 
-export type ManagerTab = 'edit' | 'screen' | 'ble' | 'settings';
+export type ManagerTab = 'edit' | 'screen' | 'plugins' | 'firmware' | 'ble' | 'settings';
 
 interface PanelProps {
+  plugins: Plugin[];
   language: Language;
   changeLanguage: (value: string) => void;
   languageError: boolean;
@@ -135,10 +139,11 @@ interface PanelProps {
   setCustom: (colors: ButtonColors | null) => void;
 }
 
-export function Panel({ language, changeLanguage, languageError, layout, setLayout, tab, setTab, ready, enabled, buttons, pageCount, grid, model, setModel, setDeviceSlots, previewMetrics, onReadings, onExecution,
+export function Panel({ plugins, language, changeLanguage, languageError, layout, setLayout, tab, setTab, ready, enabled, buttons, pageCount, grid, model, setModel, setDeviceSlots, previewMetrics, onReadings, onExecution,
   theme, setTheme, colors, custom, setCustom }: PanelProps) {
   const { api } = useDi().instances;
   const radio = useRef<DeckLink | null>(null);
+  const [updating, setUpdating] = useState(false);
   const [legacy, setLegacy] = useState(false);
   const [transport, setTransport] = useState<TransportKind>(() =>
     localStorage.getItem('connectionType') === 'serial' ? 'serial' : 'ble');
@@ -161,7 +166,14 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
   const sampleColors = draft ?? buttonColors(previewTheme);
   const sample = controlIcon(buttons.find(b => b.control)?.control ?? 'playPause', sampleColors);
   const preview = useRef<HTMLCanvasElement>(null);
-  const [mode, setMode] = useState(() => stored('idleMode', [0,1,2], 0));
+  const views = plugins.flatMap(p => (p.idle ?? []).map(v => ({
+    key: p.id + '.' + v.layout, interactive: !!v.interactive, label: pluginText(p,v.label),
+  })));
+  const [selectedMode, setMode] = useState(() => localStorage.getItem('idleMode') ?? '0');
+  // Preserve the saved key while the plugin catalog loads.
+  const resolve = (key: string) => views.find(v => v.key === key)?.key ??
+    (key === '1' || key === '2' ? Number(key) : 0);
+  const mode = resolve(selectedMode);
   const [sensitivity, setSensitivity] = useState(() => stored('deckSensitivity', [1,2,3,4,5], 3));
   const [previewSensitivity, setPreviewSensitivity] = useState(sensitivity);
   const [brightness, setBrightness] = useState(() => stored('deckBrightness', brightnessLevels, 100));
@@ -170,7 +182,8 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
   const [status, setStatus] = useState(() => loadStatus(localStorage.getItem('pcStatus')));
   const [previewStatus, setPreviewStatus] = useState(status);
   const [editingStatus, setEditingStatus] = useState(false);
-  const [previewMode, setPreviewMode] = useState(mode);
+  const [previewKey, setPreviewMode] = useState(selectedMode);
+  const previewMode = resolve(previewKey);
   const [previewSeconds, setPreviewSeconds] = useState(seconds);
   const [font, setFont] = useState(loadClockFont);
   const [previewFont, setPreviewFont] = useState(font);
@@ -181,7 +194,19 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
   const fontFile = useRef<HTMLInputElement>(null);
   const [previewLayout, setPreviewLayout] = useState(layout);
   const portrait = !!(previewLayout & 1);
-  const changed = sensitivity !== previewSensitivity || brightness !== previewBrightness || status !== previewStatus || font !== previewFont || previewLayout !== layout || previewTheme !== theme || draft !== custom || previewMode !== mode || previewSeconds !== seconds;
+  const [canvasStatus,setCanvasStatus] = useState('');
+  const interactive = views.find(v => v.key === mode)?.interactive ?? false;
+  const sameView = previewMode === mode && portrait === !!(layout&1) && previewTheme === theme && previewFont === font;
+  const activeCanvas = useIdleCanvas(api, plugins, 'device',
+    typeof mode === 'string' && (state === 'on' || (tab === 'screen' && sameView)) ? mode : '',
+    !!(layout&1), theme, language, font?.name ?? '');
+  const previewCanvas = useIdleCanvas(api, plugins, 'preview',
+    typeof previewMode === 'string' && !sameView && tab === 'screen' ? previewMode : '',
+    portrait, previewTheme, language, previewFont?.name ?? '');
+  const previewFrame = sameView ? activeCanvas.frame : previewCanvas.frame;
+  const activeFrame = activeCanvas.frame;
+  const gesture = activeCanvas.gesture;
+  const changed = sensitivity !== previewSensitivity || brightness !== previewBrightness || status !== previewStatus || font !== previewFont || previewLayout !== layout || previewTheme !== theme || draft !== custom || previewKey !== selectedMode || previewSeconds !== seconds;
 
   async function listFonts() {
     setFontBusy(true);
@@ -227,7 +252,7 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
     setTheme(previewTheme);
     localStorage.setItem('pcStatus', JSON.stringify(previewStatus));
     setStatus(previewStatus);
-    setMode(previewMode);
+    setMode(previewKey);
     localStorage.setItem('deckSensitivity', String(previewSensitivity));
     setSensitivity(previewSensitivity);
     localStorage.setItem('deckBrightness', String(previewBrightness));
@@ -241,7 +266,7 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
   const active = useRef(false);
   const assigned = useRef(buttons);
   assigned.current = buttons;
-  active.current = enabled && !paused && state === 'on' && synced === buttons;
+  active.current = enabled && !updating && !paused && state === 'on' && synced === buttons;
   const verify = useRef<((ok: boolean) => void) | null>(null);
   const [code, setCode] = useState('');
   const [typed, setTyped] = useState('');
@@ -264,7 +289,7 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
     }
   }
 
-  function stop(message: string) {
+  function stop(message: string, keepPort = false) {
     setFontStatus('');
     setSavedName('');
     setNameDraft('');
@@ -281,10 +306,40 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
     verify.current?.(false);
     verify.current = null;
     old?.close();
-    void api.get('/cancel').catch(() => {});
+    if (!keepPort) void api.get('/cancel').catch(() => {});
     setCode('');
     setState('off');
     setNotice(message);
+  }
+
+  async function flash(version: string) {
+    if (!model || transport !== 'serial' || (state === 'on' && (!radio.current || legacy))) throw Error('USB unavailable');
+    setManualStop(true);
+    stop('Preparing update…',true);
+    const result = await api.get('/firmware',undefined,{op:'flash',model:model.id}) as {ok:boolean;message:string};
+    if (!result.ok) { setNotice(result.message); return result.message; }
+    setNotice(result.message);
+    await new Promise(resolve => setTimeout(resolve,1800));
+    const eventName = 'custom-control-deck-restore-serial';
+    let attempt: Promise<void> | undefined;
+    function reconnect(event: Event) {
+      event.preventDefault();
+      attempt = connect(serialLink());
+    }
+    window.addEventListener(eventName,reconnect,{once:true});
+    try {
+      await api.get('/restore-device',undefined,'serial');
+      await attempt;
+    } catch { /* The flash finished. Only the follow-up check failed. */ }
+    finally { window.removeEventListener(eventName,reconnect); }
+    if (radio.current?.firmwareVersion === version) {
+      if (await api.get('/remember-port').catch(() => false)) {
+        localStorage.setItem('known.serial','yes');
+        localStorage.setItem('known.model.serial',String(model.id));
+      }
+      return 'Update complete. Installed version verified.';
+    }
+    return 'Firmware written. Reconnect via USB to verify the version.';
   }
 
   function serialLink() {
@@ -379,7 +434,7 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
   }, [transport]);
 
   useEffect(() => {
-    if (!ready || !auto || manualStop || state !== 'off' || !model ||
+    if (updating || !ready || !auto || manualStop || state !== 'off' || !model ||
         localStorage.getItem('known.model.' + transport) !== String(model.id)) return;
     const id = localStorage.getItem('known.' + transport) ?? '';
     if (!id) return;
@@ -420,12 +475,18 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
       clearTimeout(timer);
       window.removeEventListener(eventName, startChooser);
     };
-  }, [ready, auto, manualStop, state, transport, model]);
+  }, [updating, ready, auto, manualStop, state, transport, model]);
 
   useEffect(() => {
     if (previewMode === 2 || !preview.current) return;
     const now = new Date();
     const canvas = preview.current;
+    if (typeof previewMode === 'string') {
+      const message = previewFrame?.failed ? t('Unable to load. Retrying…') : t('Loading…');
+      canvas.setAttribute('aria-label', previewFrame?.pixels ? views.find(v => v.key === previewMode)!.label : message);
+      drawCanvas(canvas,previewTheme,previewFrame,message);
+      return;
+    }
     const label = previewMode === 1 ? now.toTimeString().slice(0,5) :
       [previewStatus.header === 3 ? '' : previewStatus.header === 2 ? now.toLocaleDateString(language) :
         now.toLocaleTimeString(language, { hour12: previewStatus.header === 1 }),
@@ -433,7 +494,7 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
     canvas.setAttribute('aria-label', label);
     canvas.getContext('2d')?.putImageData(dashboard(previewMode, previewTheme, now,
       statusPacket(previewStatus, now, metrics), portrait, previewFont?.data), 0, 0);
-  }, [previewStatus, previewMode, previewTheme, metrics, portrait, previewFont, language]);
+  }, [previewFrame, previewStatus, previewMode, previewTheme, metrics, portrait, previewFont, language]);
 
   useEffect(() => {
     const tiles = keys.filter(key => buttons.some(b => b.display === key) ||
@@ -447,7 +508,7 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
     let packet: Uint8Array | undefined;
     let readings: Uint8Array | undefined;
     localStorage.setItem('idleTheme', Array.isArray(theme) ? '3' : String(theme));
-    localStorage.setItem('idleMode', String(mode));
+    localStorage.setItem('idleMode', selectedMode);
     localStorage.setItem('idleSeconds', String(seconds));
     let disposed = false;
     async function tick() {
@@ -463,7 +524,12 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
             if (mode === 0) packet = statusPacket(status, now, m);
             readings = readingsPacket(m, rgb565(colors.accent));
           }
-          await link.sync(buttons, Uint8Array.of(1, m.cpu, m.ram, now.getHours(), now.getMinutes(), mode, seconds), {
+          await link.sync(buttons, Uint8Array.of(1, m.cpu, m.ram, now.getHours(), now.getMinutes(), typeof mode === 'number' ? mode :
+            activeFrame?.pixels ? 3 : activeFrame?.failed ? 5 : 4, seconds), {
+            canvas: typeof mode === 'string' ? { key:mode, pixels:activeFrame?.pixels, interactive,
+              gesture: points => gesture.current(points), status: message => {
+                if (radio.current === link) setCanvasStatus(message);
+              } } : undefined,
             ...colors, theme, layout, pageCount, grid, brightness, sensitivity, readings, status: packet, font: font?.data ?? null,
             fontStatus: message => { if (radio.current === link) setFontStatus(message); },
           });
@@ -506,19 +572,21 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
     void tick();
     const timer = setInterval(tick, heartbeat);
     return () => { disposed = true; clearInterval(timer); };
-  }, [api, buttons, pageCount, grid, previewMetrics, onReadings, status, previewStatus, previewMode, tab, mode, seconds, brightness, sensitivity, state, colors, transport, theme, layout, font, model]);
+  }, [activeFrame, interactive, gesture, api, buttons, pageCount, grid, previewMetrics, onReadings, status, previewStatus, previewMode, tab, selectedMode, mode, seconds, brightness, sensitivity, state, colors, transport, theme, layout, font, model]);
 
   return <>
     <aside>
       <strong className="brand"><img src={appIcon} width="36" height="36" alt=""/><span>{defaultDeviceName}</span></strong>
-      <nav aria-label={t("Navigation")}>
+      <nav aria-label={t("Navigation")} inert={updating}>
         <button aria-pressed={tab === 'edit'} onClick={() => setTab('edit')}>{t("Edit buttons")}</button>
         <button aria-pressed={tab === 'screen'} onClick={() => setTab('screen')}>{t("Display settings")}</button>
+        <button aria-pressed={tab === 'plugins'} onClick={() => setTab('plugins')}>{t('Plugins')}</button>
+        <button aria-pressed={tab === 'firmware'} onClick={() => setTab('firmware')}>{t('Firmware')}</button>
         <button aria-pressed={tab === 'ble'} onClick={() => setTab('ble')}>{t("BLE name")}</button>
         <button aria-pressed={tab === 'settings'} onClick={() => setTab('settings')}>{t('Settings')}</button>
       </nav>
       {model && <small>{model.hardware}<br/>{layout & 1 ? model.height : model.width} × {layout & 1 ? model.width : model.height}</small>}
-      <section className="connection" aria-label={t("Connection")}>
+      <section inert={updating} className="connection" aria-label={t("Connection")}>
         <h2>{t("Connection")}</h2>
         <span>{state === 'on' ? (transport === 'serial' ? t("● USB connected") : t("● BLE connected")) : state === 'busy' ? t("Connecting") : t("Disconnected")}</span>
         <div className="controls">
@@ -583,6 +651,11 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
         </div>
       </section>
     </aside>
+    {tab === 'firmware' && (model ?
+      <FirmwarePanel key={model.id} model={model.id} name={model.name} current={radio.current?.firmwareVersion}
+        usb={transport === 'serial' && state === 'on' && !legacy && synced === buttons && !nameBusy}
+        offline={transport === 'serial' && state === 'off'} busy={updating} setBusy={setUpdating} flash={flash}/> :
+      <section className="panel"><h2>{t('Firmware')}</h2><p>{t('Choose a model before connecting.')}</p></section>)}
     <section className="panel preferences" hidden={tab !== 'settings'} aria-labelledby="settings-title">
       <h2 id="settings-title">{t('Settings')}</h2>
       <label>{t('Language')}<select value={language} onChange={e => changeLanguage(e.target.value)}>
@@ -625,8 +698,9 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
         <section className="settings-group">
           <h3>{t("Idle screen")}</h3>
           <div className="controls">
-            <label>{t("Show")}<select value={previewMode} onChange={e => setPreviewMode(Number(e.target.value))}>
-              {modes.map((name, i) => <option key={name} value={i}>{t(name)}</option>)}</select></label>
+            <label>{t("Show")}<select value={previewMode === 0 ? '0' : previewKey} onChange={e => setPreviewMode(e.target.value)}>
+              {modes.map((name, i) => <option key={name} value={i}>{t(name)}</option>)}
+              {views.map(v => <option key={v.key} value={v.key}>{v.label}</option>)}</select></label>
             <label>{t("Idle delay")}<select value={previewSeconds} onChange={e => setPreviewSeconds(Number(e.target.value))}>
               {delays.map(n => <option key={n} value={n}>{t("{0}s", n)}</option>)}</select></label>
           </div>
@@ -675,7 +749,7 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
             setPreviewTheme(theme);
             setDraft(custom);
             setPreviewStatus(status);
-            setPreviewMode(mode);
+            setPreviewMode(selectedMode);
             setPreviewSensitivity(sensitivity);
             setPreviewBrightness(brightness);
             setPreviewSeconds(seconds);
@@ -713,6 +787,8 @@ export function Panel({ language, changeLanguage, languageError, layout, setLayo
           <small role="status">{fontBusy ? t("Reading fonts…") : t(fontError) ||
             (font === previewFont ? t(fontStatus) : t("Preview · Apply settings to save."))}</small>
         </div>}
+        {typeof mode === 'string' && state === 'on' && canvasStatus && <p role="status">{canvasStatus}</p>}
+        {views.some(v => v.key === previewMode && v.interactive) && <p>{t('Hold the screen to return to buttons.')}</p>}
         {previewMode === 2 ? <Photo key={Number(portrait)} portrait={portrait}/> : <canvas className="preview" ref={preview} role="img" width={portrait ? 240 : 320} height={portrait ? 320 : 240}/>}
         <p>{t("Closing the window keeps Manager running in the tray. The first tap wakes the device.")}</p>
       </div>

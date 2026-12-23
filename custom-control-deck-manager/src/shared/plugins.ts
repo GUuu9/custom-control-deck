@@ -10,6 +10,7 @@ export type Plugin = {
   id: string;
   name: string;
   description?: Record<string, string>;
+  idle?: { layout: string; label: string; interval?: number; interactive?: boolean }[];
   actions: { id: string; label: string; key?: string; icon?: string; shortcut?: string }[];
 };
 

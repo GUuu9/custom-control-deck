@@ -2,6 +2,12 @@
 
 # Release notes
 
+## 2026-12-23 · Manager and firmware 0.1.0
+
+Manager now manages plugins in the sidebar and renders idle screens in a sandbox. The calendar example supports month navigation and a clock with a date. Firmware accepts verified screen updates and reports touch gestures. USB firmware installation, recovery, GitHub release packaging and local version archives are included.
+
+Source syntax and diff checks passed. Hardware flashing and recovery remain unverified on all three models.
+
 ## 2026-12-23 · Project license
 
 Anyone may reuse, modify and share the code for free under the [license](../LICENSE). Sales are prohibited. Future Manager packages are configured to include the license. JSON syntax and diff checks passed. Packaging was not tested.

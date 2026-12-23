@@ -52,8 +52,8 @@ export async function openWindowsPort(api: Pick<IpcApi, 'get'>): Promise<SerialP
       async write(frame) {
         if (closed) throw Error('Port closed');
         batch.push(...frame);
-        // A verification packet follows icon and font fragments.
-        if ((frame[3] === 7 || frame[3] === 10) && batch.length < 920) return;
+        // A verification packet follows icon, canvas and font fragments.
+        if ((frame[3] === 7 || frame[3] === 10 || (frame[3] === 19 && frame[2] === 20)) && batch.length < 920) return;
         await exchange(batch.splice(0));
         poll();
       },

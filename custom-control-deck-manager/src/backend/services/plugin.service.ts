@@ -30,6 +30,7 @@ export class PluginService {
   private items: Installed[] = [];
   private catalogDamaged = false;
   private runtimes = new Map<string, Promise<PluginRuntime>>();
+  private screens = new Map<'device'|'preview',string>();
   private failed = new Set<string>();
   private examples: string;
   constructor(dir: string, examples = fileURLToPath(new URL('../../../examples/plugins/', import.meta.url))) {
@@ -121,6 +122,7 @@ export class PluginService {
       p.version === 2 ? t('Runs JavaScript in a sandbox. Install only trusted plugins.') : '',
       ...(p.origins ?? []), ...(p.processName ? [t('Check running app · {0}',p.processName)] : []),
       ...(p.fields ?? []).filter(f => f.type === 'password').map(f => t('Access saved secret · {0}', f.label)),
+      ...(p.idle ?? []).map(view => view.label),
       ...p.actions.map(a => a.label + ' · ' + (a.shortcut ?? (a.key ? 'Ctrl+Alt+Shift+'+a.key : a.id))),
     ].filter(Boolean).join('\n');
     const result = await dialog.showMessageBox({ type:'question', message:t('Add the {0} plugin?', p.name),
@@ -144,9 +146,38 @@ export class PluginService {
       return this.visuals(refs);
     }
     const item = this.items.find(x => x.plugin.id === id);
+    if ((op === 'render' || op === 'releaseScreen') && item && !this.catalogDamaged) {
+      const { slot } = input as Record<string,unknown>;
+      if (slot !== 'preview' && slot !== 'device') throw Error('Invalid screen slot');
+      if (op === 'releaseScreen') {
+        if (this.screens.get(slot) === item.plugin.id) {
+          this.screens.delete(slot);
+          if (![...this.screens.values()].includes(item.plugin.id) && !used.some(r => r.startsWith(item.plugin.id+'.')))
+            this.stop(item.plugin.id);
+        }
+        return true;
+      }
+      const { layout, portrait, palette, language, font, gesture } = input as Record<string,unknown>;
+      const view = item.plugin.idle?.find(v => v.layout === layout);
+      if (!view || typeof portrait !== 'boolean' || !Array.isArray(palette) || palette.length !== 4 ||
+          !palette.every(c => typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c)) ||
+          typeof language !== 'string' || !/^[a-z]{2,3}$/.test(language) ||
+          typeof font !== 'string' || font.length > 256 ||
+          (gesture !== null && (!view.interactive || !Array.isArray(gesture) || gesture.length !== 4 ||
+            !gesture.every((v,i) => Number.isInteger(v) && v >= 0 && v < ((i%2 === 0) === portrait ? 120 : 160)))))
+        throw Error('Invalid render request');
+      this.screens.set(slot,item.plugin.id);
+      const instance = this.runtime(item);
+      try {
+        return await (await instance).render({ layout, portrait, palette, language, font, gesture });
+      } catch (error) {
+        if (this.runtimes.get(item.plugin.id) === instance) this.stop(item.plugin.id);
+        throw error;
+      }
+    }
     if (op === 'probe' && item?.plugin.probe) {
       try { return await this.invoke(item,'onTest',''); }
-      finally { if (!used.some(ref => ref.startsWith(item.plugin.id+'.'))) this.stop(item.plugin.id); }
+      finally { if (![...this.screens.values()].includes(item.plugin.id) && !used.some(ref => ref.startsWith(item.plugin.id+'.'))) this.stop(item.plugin.id); }
     }
     if (this.catalogDamaged) throw Error('Invalid catalog');
     let install: Installed | undefined;
@@ -175,7 +206,10 @@ export class PluginService {
         else this.items.splice(previous.indexOf(item),1);
       } else throw Error('Plugin changed');
       const result = this.save();
-      if (item) this.stop(item.plugin.id);
+      if (item) {
+        if (!next) for (const [slot,plugin] of this.screens) if (plugin === item.plugin.id) this.screens.delete(slot);
+        this.stop(item.plugin.id);
+      }
       return result;
     } catch (error) { this.items = previous; throw error; }
   }
@@ -200,11 +234,11 @@ export class PluginService {
   }
   stopUnused(refs: string[]) {
     for (const id of this.runtimes.keys()) {
-      if (!refs.some(ref => ref.startsWith(id+'.'))) this.stop(id);
+      if (![...this.screens.values()].includes(id) && !refs.some(ref => ref.startsWith(id+'.'))) this.stop(id);
     }
   }
 
-  dispose() { this.stopUnused([]); }
+  dispose() { this.screens.clear(); this.stopUnused([]); }
 
   private async visuals(refs: string[]) {
     const result: Record<string,Visual> = {};

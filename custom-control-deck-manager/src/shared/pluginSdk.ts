@@ -27,7 +27,18 @@ export function parsePackage(raw: unknown): Package {
   valid(p?.version === 2 && typeof source === 'string' && source.trim() && source.length <= 65536);
   valid(typeof p.id === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(p.id) && p.id !== 'constructor');
   title(p.name, 32);
-  valid(Array.isArray(p.actions) && p.actions.length && p.actions.length <= 16);
+  if (p.idle !== undefined) {
+    valid(Array.isArray(p.idle) && p.idle.length <= 8);
+    const layouts = new Set<string>();
+    for (const view of p.idle) {
+      valid(typeof view?.layout === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(view.layout) && !layouts.has(view.layout));
+      valid(view.interval === undefined || (Number.isInteger(view.interval) && view.interval >= 1 && view.interval <= 3600));
+      valid(view.interactive === undefined || typeof view.interactive === 'boolean');
+      title(view.label, 32);
+      layouts.add(view.layout);
+    }
+  }
+  valid(Array.isArray(p.actions) && (p.actions.length || p.idle?.length) && p.actions.length <= 16);
   valid(icons && typeof icons === 'object' && !Array.isArray(icons) && Object.keys(icons).length <= 32);
   for (const [name,path] of Object.entries(icons)) {
     valid(/^[a-zA-Z][\w-]{0,31}$/.test(name) && typeof path === 'string' && path.length <= 1024 &&

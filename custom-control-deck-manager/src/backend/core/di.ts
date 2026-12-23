@@ -29,6 +29,7 @@ function createInitialFeatures() {
         case 'chooseBluetooth': return instance0.bluetooth.choose(input);
         case 'restoreDevice': return instance0.restoreDevice(input);
         case 'rememberBle': return instance0.rememberBle();
+        case 'firmware': return instance0.firmwareRequest(input);
         case 'openSerial': return instance0.openSerial();
         case 'exchangeSerial': return instance0.windowsSerial.exchange(input);
         case 'rememberPort': return instance0.rememberPort();

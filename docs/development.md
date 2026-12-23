@@ -106,3 +106,15 @@ Use `build:linux` for Linux alone. Run the combined build on a host capable of p
 - Assign transparent PNGs and landscape photos to several buttons. Move them to another page, save, and restart. Check persistence, default icon restoration, and discarding changes.
 - Closing the window should preserve the connection in the tray. Quitting should release the port.
 - Follow the [hardware checks](hardware.md#verification) and [SDK checks](pluginSdk.md#verification) for firmware and plugins.
+
+## Archive release files by version
+
+Run from the repository root with Node.js 24.22.1 or later. This command collects existing files without building or publishing.
+
+```sh
+node scripts/archive.mjs
+```
+
+- `node scripts/archive.mjs manager` copies installers to `releases/manager/v<version>/` using the version in each filename. Unpacked directories, debug logs and blockmaps stay in the build directory.
+- `node scripts/archive.mjs firmware` checks the embedded model and version for each available build. It stores the .ccd package, individual .bin files and licenses in `releases/firmware/v<version>/<environment>/`. Choose the .ccd in Manager for recovery or first install. Never flash the entire .ccd directly.
+- Every archive has a `SHA256SUMS.txt`. Identical files are skipped and additional platforms can be added later. A different file with the same name stops the operation. Bump the version and rebuild for a new release. Source files and GitHub releases stay unchanged. Git ignores the root releases directory.

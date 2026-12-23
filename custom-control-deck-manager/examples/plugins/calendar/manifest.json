@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "id": "calendar",
+  "name": "Calendar",
+  "languages": ["en", "ko"],
+  "origins": [],
+  "actions": [],
+  "idle": [
+    { "layout": "month", "label": "Monthly calendar", "interactive": true, "interval": 30 },
+    { "layout": "date", "label": "Clock with date" }
+  ]
+}

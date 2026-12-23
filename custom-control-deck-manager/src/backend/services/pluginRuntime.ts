@@ -29,26 +29,59 @@ worker.onmessage = ({data}) => {
   const resolve = pending.get(data.id);
   if (resolve) {
     pending.delete(data.id);
-    resolve(typeof data.result === 'string' && data.result.length <= 64 ? data.result : 'failed');
+    resolve(data.result);
   }
 };
 window.invoke = (input) => new Promise(resolve => {
   if (broken) return resolve('failed');
-  pending.set(++sequence, resolve);
-  worker.postMessage({id: sequence, input});
+  const id = ++sequence;
+  const timer = setTimeout(() => { pending.delete(id); resolve('failed'); }, 12000);
+  const limit = input.event === 'onRender' ? 6400 : 64;
+  pending.set(id, result => {
+    clearTimeout(timer);
+    resolve(typeof result === 'string' && result.length <= limit ? result : 'failed');
+  });
+  worker.postMessage({id, input});
 });
 window.readVisuals = () => visuals;
 `;
 const worker = `
 import * as plugin from './index.js';
 let settings;
+async function render(context, input) {
+  const width = input.portrait ? 120 : 160, height = input.portrait ? 160 : 120;
+  const surface = new OffscreenCanvas(width, height);
+  const canvas = surface.getContext('2d', {willReadFrequently:true});
+  const [background, surfaceColor, accent, text] = input.palette;
+  canvas.fillStyle = background;
+  canvas.fillRect(0,0,width,height);
+  canvas.fillStyle = text;
+  canvas.textAlign = 'center';
+  canvas.textBaseline = 'middle';
+  await plugin.onRender({...context, canvas, width, height, layout:input.layout,
+    theme:{background, surface:surfaceColor, accent, text}, language:input.language,
+    font:input.font, gesture:input.gesture, now:new Date()});
+  const colors = input.palette.map(c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16)));
+  const pixels = canvas.getImageData(0,0,width,height).data;
+  const packed = new Uint8Array(width*height/4);
+  for (let i=0; i<width*height; i++) {
+    let best = Infinity, index = 0;
+    for (let k=0; k<4; k++) {
+      const c = colors[k];
+      const distance = (pixels[i*4]-c[0])**2 + (pixels[i*4+1]-c[1])**2 + (pixels[i*4+2]-c[2])**2;
+      if (distance < best) { best = distance; index = k; }
+    }
+    if (pixels[i*4+3]) packed[i>>2] |= index << ((i&3)*2);
+  }
+  return btoa(String.fromCharCode(...packed));
+}
 const setButton = (action, {icon, color}) => postMessage({type:'update', action, icon, color});
 self.onmessage = async ({data:{id,input}}) => {
   try {
     if (input.event === 'onStart') settings = Object.freeze(input.settings);
     const context = { settings, setButton, action: input.action, running: input.running };
     const handler = plugin[input.event];
-    const result = handler ? await handler(context) : input.event === 'onStart' ? 'ok' : 'failed';
+    const result = input.event === 'onRender' ? await render(context, input) : handler ? await handler(context) : input.event === 'onStart' ? 'ok' : 'failed';
     postMessage({id, result: result ?? 'ok'});
   } catch { postMessage({id, result:'failed'}); }
 };
@@ -130,6 +163,13 @@ export class PluginRuntime {
   async invoke(event: 'onPress'|'onTest', action: string, running?: boolean) {
     await this.limited(this.ready ??= this.open());
     return this.limited(this.dispatch({ event, action, running }));
+  }
+
+  async render(input: object) {
+    await this.limited(this.ready ??= this.open());
+    const result = await this.limited(this.dispatch({ ...input, event:'onRender' }));
+    if (!/^[A-Za-z0-9+/]{6400}$/.test(result)) throw Error('Invalid canvas');
+    return result;
   }
 
   async visuals(): Promise<Record<string, Visual>> {

@@ -2,7 +2,38 @@
 
 # Custom Control Deck plugin SDK v2
 
-Manager reads actions and settings from each installed package. It runs the JavaScript module in a sandboxed worker with a separate Electron session. Only the button artwork goes to the firmware. A fresh installation starts with an empty plugin list.
+Manager reads actions and settings from each installed package. It runs the JavaScript module in a sandboxed worker with a separate Electron session. Manager sends button artwork and idle screen data to the firmware. A fresh installation starts with an empty plugin list.
+
+## Idle screens
+
+Copy the [calendar folder](../custom-control-deck-manager/examples/plugins/calendar) and change its ID and name. The manifest fragment below declares one of up to eight idle views. Each `layout` is a unique plugin-defined ID of up to 32 lowercase letters, digits or hyphens starting with a letter. Leave `actions` empty for a screen-only plugin. After installation select the view under **Display settings → Show**.
+
+```json
+{
+  "actions": [],
+  "idle": [{ "layout": "reading", "label": "Reading", "interval": 60 }],
+  "origins": ["https://example.org"]
+}
+```
+
+Replace both the placeholder origin and the URL in index.js with a CORS-enabled API returning a JSON value field. Manager and the device show loading immediately on first use and after 400 ms on subsequent slow refreshes. Errors trigger a retry after ten seconds.
+
+```js
+export async function onRender({ canvas, width, height, theme }) {
+  const response = await fetch('https://example.org/reading', { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw Error('Request failed');
+  const { value } = await response.json();
+  if (!Number.isFinite(value)) throw Error('Invalid reading');
+  canvas.fillStyle = theme.accent;
+  canvas.font = 'bold 24px sans-serif';
+  canvas.fillText(String(value), width/2, height/2, width-8);
+}
+```
+
+- `canvas` is a sandboxed OffscreenCanvas 2D context, 160×120 landscape or 120×160 portrait. Text is centered by default. Draw text, shapes or images. Output is quantized to four theme colors, `theme.background`, `theme.surface`, `theme.accent` and `theme.text`.
+- Other inputs include `layout`, `now` (local Date), `language`, `font` (selected name only), `settings` and `setButton`. Supply a fallback for fonts unavailable in the worker.
+- `interval` is the whole number of seconds after rendering before the next call (1–3600, default 5). Preview also runs the plugin. Limit network calls accordingly.
+- Set `interactive: true` to receive taps and swipes in canvas coordinates as `gesture: [x0,y0,x1,y1]`. Regular renders receive null. Hold for 750 ms and release to return to the buttons. Noninteractive views wake on the first touch.
 
 ## Build your first plugin
 
@@ -57,7 +88,7 @@ export function onPress({ settings }) {
 }
 ```
 
-In the button editor, open **Plugins → ＋ Add** and select **manifest.json**. Review the permissions, choose the action, and click **Save all**. Save plugin settings separately under **Plugin settings**. Turn off **Enabled** in this example and press the button again. Manager should display a message instead of sending F5.
+In the sidebar, open **Plugins → ＋ Add** and select **manifest.json**. Review the permissions, choose the action under **Edit buttons → Plugins**, and click **Save all**. Save plugin settings separately under **Plugin settings**. Turn off **Enabled** in this example and press the button again. Manager should display a message instead of sending F5.
 
 ## Execution and live updates
 
@@ -67,7 +98,7 @@ In the button editor, open **Plugins → ＋ Add** and select **manifest.json**.
 | onPress(context) | When the user presses a saved button or tests the action in Manager. The action ID is in `context.action`. |
 | onTest(context) | When the user selects **Test saved connection** and the manifest sets `probe` to true. |
 
-Handlers may return promises. Initialization and each call have separate 12-second timeouts. For a persistent connection, open it in onStart, register event handlers, and let initialization finish. Manager stops the worker when settings change, the last button assignment is removed, the plugin is deleted, or Manager quits.
+Handlers may return promises. Initialization and each call have separate 12-second timeouts. For a persistent connection, open it in onStart, register event handlers, and let initialization finish. Manager stops the worker when settings change, the last button and screen are released, the plugin is deleted, or Manager quits.
 
 - `context.settings` contains saved values, including passwords for this plugin. Keep passwords out of logs and status messages.
 - `context.running` reports whether the process named by `processName` was running immediately before the call. Use a process name without an extension. The Discord example checks for Discord.
@@ -83,7 +114,7 @@ The [OBS example](../custom-control-deck-manager/examples/plugins/obs) shows Web
 - **Settings.** settings.json contains up to 12 fields, each with an id, label, and type. Supply a string default for text, a boolean for checkbox, and an integer between min and max for number. Omit default for password. Use an empty array for a plugin without settings.
 - **Passwords.** Manager encrypts stored passwords with Electron safeStorage. Saving an empty field retains the previous password. Use the removal button to clear it. A plugin can send its password to an approved server, so enter credentials only if you trust both the developer and the server.
 - **Icons.** Put SVG path data in icons.json using a 24×24 coordinate system. Supply up to 32 paths of at most 1,024 characters each, or an empty object for no icons. Full SVG documents and HTML are rejected.
-- **Identifiers.** Each plugin declares 1–16 actions. Manager accepts up to 12 plugins. Plugin IDs start with a lowercase letter and contain lowercase letters, digits, and hyphens. Action IDs also allow uppercase letters. Both have a 32-character limit. Keep IDs stable to preserve button assignments.
+- **Identifiers.** Declare 1–16 actions or an idle layout. Manager accepts up to 12 plugins. Plugin IDs start with a lowercase letter and contain lowercase letters, digits, and hyphens. Action IDs also allow uppercase letters. Both have a 32-character limit. Keep IDs stable to preserve button assignments.
 - **Size and translations.** Files are limited to 64 KiB each. The complete catalog and public settings must fit within 60,000 bytes. Include an English dictionary, list language files under `languages`, and use English labels as translation keys for actions and settings.
 - **Code.** Distribute index.js as a single ES module. The worker has no Node.js, filesystem, shell, or Manager IPC API. Review the source of any package before installation.
 

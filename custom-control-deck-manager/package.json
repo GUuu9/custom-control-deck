@@ -1,6 +1,6 @@
 {
   "name": "custom-stream-deck",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Custom Control Deck Manager desktop application",
   "author": "Custom Control Deck",
   "private": true,

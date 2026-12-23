@@ -4,6 +4,15 @@
 
 Manager is an Electron editor for macOS and Windows. Assign apps, files, PC controls, system readings, shortcuts, and plugin actions to touchscreen buttons. Connect one board at a time over USB serial or BLE. **Closing the window keeps Manager running in the tray.** Use the menu bar or tray menu to quit.
 
+## Update firmware over USB
+
+1. Match the model to your board and connect with **USB cable**. Close serial monitors and use stable power. Flashing over BLE is unavailable.
+2. Open **Firmware** to check GitHub Releases for compatible stable packages. Older firmware may report an unknown version. Choose **Update firmware** or use **Choose local firmware** with a trusted .ccd or app .bin containing the model and version marker.
+3. Check the model, port, version and digest before confirming. First use downloads and caches a verified Espressif esptool archive (about 62–80 MB). No Python installation is required. Tool targets are Windows x64, macOS Intel and Apple Silicon, and Linux x64 and ARM64. System tar is required.
+4. Keep the cable connected and the computer awake. Manager attempts to reconnect to the same USB port and check the installed version. If verification fails, connect manually and check the version.
+
+**First install and recovery** require a disconnected session. Turn off auto-connect, select the model and USB, and enable **First install or recovery** under Firmware. Use a .ccd package and manually match the port and physical board. This also replaces the bootloader, partition table and boot selection. Other partition layouts are unsupported. If automatic entry into download mode fails, follow the board instructions for BOOT and RESET.
+
 ## Install and run
 
 Install Node.js 24.22.1 or later and npm. Run these commands in the repository's `custom-control-deck-manager/` directory.
@@ -125,13 +134,15 @@ GPU readings use macOS IOAccelerator utilization or the sum of Windows 3D engine
 
 ## App plugins
 
-A new installation has no plugins. Under **Edit buttons → Plugins → ＋ Add**, choose a package's **manifest.json** or a legacy shortcut JSON file. Review network access, process checks, shortcuts, and password access. Install only trusted plugins. To remove one, select it and click **Remove**.
+A new installation has no plugins. In the sidebar, under **Plugins → ＋ Add**, choose a package's **manifest.json** or a legacy shortcut JSON file. Review network access, process checks, shortcuts, and password access. Install only trusted plugins. To remove one, select it and click **Remove**.
+
+**Calendar** · Update Manager and the board firmware together. Keep the [calendar folder](../custom-control-deck-manager/examples/plugins/calendar) intact and add its manifest.json as described above. Under **Display settings → Show**, select **Monthly calendar** or **Clock with date**, then **Apply settings**. No button assignment is required. The calendar uses the computer’s local date, starts on Sunday and highlights today. Removing the active plugin falls back to PC status. Swipe to change months or tap for today. Hold for at least 0.75 seconds and release to return to buttons. Older firmware falls back to the clock. If you installed the previous calendar example, remove it and add the updated folder. Removal clears its settings.
 
 - [OBS Studio](../custom-control-deck-manager/examples/plugins/obs/manifest.json) provides five recording actions.
 - [Discord](../custom-control-deck-manager/examples/plugins/discord/manifest.json) toggles microphone mute and deafen.
 - [studio.json](../custom-control-deck-manager/examples/plugins/studio.json) demonstrates scene switching through global shortcuts.
 
-Select the plugin and action, then choose **Save all**. Actions run on the PC after synchronization while Manager is running. Installation, removal, and plugin settings are saved independently of button edits.
+Under **Edit buttons → Plugins**, select a button plugin and action, then choose **Save all**. Actions run on the PC after synchronization while Manager is running. Installation, removal, and plugin settings are saved independently of button edits.
 
 See the [SDK guide](pluginSdk.md) to build a plugin. Distribute the entire folder. Manager copies code and settings definitions during installation, so editing the original files leaves the installed copy unchanged.
 

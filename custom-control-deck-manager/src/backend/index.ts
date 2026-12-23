@@ -11,6 +11,7 @@ let startup: Promise<void> | undefined;
 let exitCode = 0;
 let initializing = false;
 function close(): void {
+  if (di?.instances.window.firmware.flashing) return;
   const initializationCleanup = initializing ? di?.lifecycle.dispose() : undefined;
   void initializationCleanup?.catch(() => { exitCode = 1; });
   closing ??= (async () => {

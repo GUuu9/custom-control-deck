@@ -1,13 +1,13 @@
 #pragma once
 
 constexpr uint16_t waitingAccent=0x77ba;
-void waitingDots(uint32_t now,bool force=false) {
+void waitingDots(uint32_t now,bool force=false,int offset=66,uint16_t accent=waitingAccent,uint16_t dim=0x39e7) {
   static int previous=-1;
   int active=(now/450)%3;
   if (!force && active==previous) return;
   previous=active;
   for (int i=0;i<3;i++)
-    lcd.fillCircle(lcd.width()/2+(i-1)*16,lcd.height()/2+66,3,i==active?waitingAccent:0x39e7);
+    lcd.fillCircle(lcd.width()/2+(i-1)*16,lcd.height()/2+offset,3,i==active?accent:dim);
 }
 
 void waitingScreen() {

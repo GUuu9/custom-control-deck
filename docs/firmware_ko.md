@@ -4,6 +4,19 @@
 
 ESP32에서 터치 버튼, 페이지 전환, PC 수치 조절과 대기 화면을 처리한다. USB Serial 또는 BLE로 Manager와 연결하며 PC의 앱 경로나 실행 명령을 저장하지 않는다.
 
+## Manager용 패키지 만들기
+
+버전은 src/main.cpp의 CCD_VERSION_MAJOR, MINOR, PATCH에 각각 0~255로 지정한다. PlatformIO로 모든 프로필을 빌드한 뒤 펌웨어 폴더에서 Node.js 24 이상으로 패키지를 만든다.
+
+```sh
+pio run -e crowpanel28 -e st7789-ft6236 -e ili9488-xpt2046
+node scripts/packageFirmware.mjs
+```
+
+결과물은 `.pio/packages/ccd-<모델 ID>-<버전>.ccd`이다. .ccd는 Manager 전용이며 통째로 플래시에 쓰면 안 된다. 버전과 일치하는 태그(예: `firmware-v0.1.0`)로 GitHub 릴리스를 만들고 생성된 .ccd 파일을 원래 이름으로 첨부한다. Manager는 최근 50개 릴리스 중 모델과 일치하고 SHA-256이 있는 정식 버전을 비교한다. 해시는 손상을 검출하지만 발행자 서명을 대신하지 않는다.
+
+ESP32 기본 4MB 구성에서 앱은 0x10000부터 최대 0x140000바이트다. 일반 업데이트는 이 영역만 쓴다. 복구는 0x1000, 0x8000, 0xe000도 쓴다. NVS는 건너뛴다. 전원 장애에 대비한 자동 롤백은 없다. 모델·파티션 구성을 변경할 때는 패키지 검사와 오프셋을 함께 검토한다. 버전 조회는 검증 응답의 바이트 7 비트 0x10으로 확인하며 요청은 [20, seq], 응답은 [20, seq, 모델, major, minor, patch]다.
+
 ## 보드 선택과 업로드
 
 [하드웨어 프로필](hardware_ko.md)에서 모델 번호, 핀, 터치 칩과 SD 구성을 대조한다. 기본 환경은 [Elecrow DIS04028H 일반형](https://www.elecrow.com/wiki/esp32-display-282727-intelligent-touch-screen-wi-fi26ble-240320-hmi-display.html?h=dis04028h)의 `crowpanel28`이다. `st7789-ft6236`과 `ili9488-xpt2046`은 ESP32 배선 예시다. 자동으로 보드를 판별하지 않는다.
@@ -133,6 +146,8 @@ custom-control-deck-firmware 폴더에서 `c++ -std=c++11 test/gestures.cpp -o /
 ### PC 상태 사용자 설정
 
 기존 시각·CPU·RAM 프레임에 이어 Manager가 14바이트 패킷을 보낸다. 종류 11, 표시 옵션, 월, 일, 요일(일요일 0), 그리고 항목 ID와 리틀 엔디언 16비트 값 세 쌍이다. 하위 2비트는 24시간·12시간·날짜·숨김, 비트 2·3·4는 게이지·수치·충전 중이다. ID 0은 빈칸, 1~8은 CPU, RAM, 디스크, 배터리, 다운로드, 업로드, GPU, CPU 온도다. 65535는 미지원이며 네트워크 값은 1000 미만이면 KB/s, 그 외에는 1000을 뺀 MB/s다. 패킷 없이 연결하면 기존 화면을 사용한다.
+
+플러그인 화면은 검증 응답 바이트 7의 0x20 비트로 지원 여부를 확인한다. 모드 3은 화면, 4는 로딩, 5는 오류다. 종류 19는 4바이트 시작, 20바이트 데이터(시퀀스와 리틀 엔디언 블록 번호, 16바이트 픽셀), 8바이트 완료 패킷을 쓴다. 시작 시 빈 프레임 또는 마지막 프레임을 복사한다. 픽셀은 2비트씩 하위부터 저장한다. 전체 4800바이트의 FNV-1a가 일치해야 교체한다. 두 버퍼에는 최대 9600바이트가 필요하다. 시작·완료 응답은 4바이트, 터치 이벤트는 6바이트다.
 
 프로젝트 루트에서 C++11 컴파일러로 `c++ -std=c++11 test/dashboard.cpp -o /tmp/custom-control-deck-dashboard && /tmp/custom-control-deck-dashboard`를 실행하면 패킷과 화면 방향별 출력 행을 검사한다.
 

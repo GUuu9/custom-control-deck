@@ -56,7 +56,7 @@ export function serialBatch(input: unknown) {
   for (let pos = 0; pos < data.length;) {
     const size = data[pos + 2];
     if (data[pos] !== 0xaa || data[pos+1] !== 0x55 || !size || size > 20 ||
-        pos + size + 4 > data.length || ![1,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18].includes(data[pos+3])) throw Error('Invalid frame');
+        pos + size + 4 > data.length || ![1,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].includes(data[pos+3])) throw Error('Invalid frame');
     let sum = size;
     for (let i = 0; i < size; i++) sum ^= data[pos+3+i];
     if (sum !== data[pos+3+size]) throw Error('Invalid checksum');

@@ -82,3 +82,10 @@ test('saved plugin targets survive restart and only the saved action can run', a
   await create().handle('runButton', { id: 7 });
   assert.deepEqual(calls, ['obs.StartRecord', 'discord.deafen']);
 });
+
+test('calendar provides idle layouts without button actions', () => {
+  const pack = readPackage(fileURLToPath(new URL('../../examples/plugins/calendar/',import.meta.url)));
+  assert.deepEqual(pack.plugin.idle?.map(v => v.layout), ['month','date']);
+  for (const idle of [[], [{layout:'invalid!',label:'Test'}], [pack.plugin.idle![0],pack.plugin.idle![0]]])
+    assert.throws(() => parsePackage({...pack,plugin:{...pack.plugin,idle}}));
+});

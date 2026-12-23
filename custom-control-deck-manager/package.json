@@ -51,6 +51,7 @@
       "output": "release"
     },
     "extraResources": [
+      { "from": "../LICENSE", "to": "CUSTOM-CONTROL-DECK-LICENSE.txt" },
       "MATERIAL-LICENSE.txt",
       { "from": "examples/plugins", "to": "examples/plugins", "filter": ["**/*.json", "**/*.js"] }
     ],

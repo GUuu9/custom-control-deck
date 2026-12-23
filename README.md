@@ -2,6 +2,8 @@
 
 # Custom Control Deck
 
+[No-sale license](LICENSE) · Anyone may reuse and modify the code in other projects and share source or binaries for free with the license and notices. Sales, paid access and inclusion in paid products, including devices with this firmware installed, are prohibited.
+
 Turn an ESP32 touchscreen into a shortcut panel for macOS or Windows. Launch apps, open files, adjust volume and brightness, or dedicate a button to the time or a system reading. When idle, the screen can show a clock, a dashboard, or a photo.
 
 Manager sends layouts and icons to the board. The board sends back the number of the button you tap. **Keep Manager running** so your computer can handle apps, shortcuts, and plugins. Closing the window leaves Manager running in the system tray.

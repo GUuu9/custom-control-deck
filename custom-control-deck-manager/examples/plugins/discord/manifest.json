@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "id": "discord",
+  "name": "Discord",
+  "actions": [
+    {
+      "id": "mute",
+      "label": "Toggle microphone mute",
+      "shortcut": "Ctrl+Alt+Shift+M",
+      "icon": "mute"
+    },
+    {
+      "id": "deafen",
+      "label": "Toggle deafen",
+      "shortcut": "Ctrl+Alt+Shift+D",
+      "icon": "deafen"
+    }
+  ],
+  "languages": [
+    "en",
+    "ko"
+  ],
+  "origins": [],
+  "processName": "Discord"
+}

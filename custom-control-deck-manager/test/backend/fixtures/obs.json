@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "obs",
+  "name": "OBS Studio",
+  "description": {
+    "en": "In OBS Studio, enable the server under Tools → WebSocket Server Settings. Manager connects to OBS on this PC.",
+    "ko": "OBS Studio의 도구 → WebSocket 서버 설정에서 서버를 켜세요. 이 PC의 OBS에 연결합니다."
+  },
+  "actions": [
+    { "id": "StartRecord", "label": "Start recording" },
+    { "id": "PauseRecord", "label": "Pause recording" },
+    { "id": "ResumeRecord", "label": "Resume recording" },
+    { "id": "ToggleRecordPause", "label": "Toggle pause / resume" },
+    { "id": "StopRecord", "label": "Stop recording" }
+  ]
+}

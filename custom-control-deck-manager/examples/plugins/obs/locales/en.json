@@ -1,0 +1,9 @@
+{
+  "description": "In OBS Studio, enable the server under Tools → WebSocket Server Settings. Manager connects to OBS on this PC.",
+  "done": "OBS processed the recording command.",
+  "auth": "Check and save your OBS WebSocket password again.",
+  "offline": "Check that OBS is running and verify the WebSocket server and port.",
+  "failed": "OBS could not perform that action. Check the recording status and pause support.",
+  "timeout": "OBS is slow to respond. Check the recording before pressing again.",
+  "connected": "Connected to OBS."
+}

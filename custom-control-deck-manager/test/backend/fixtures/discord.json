@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "discord",
+  "name": "Discord",
+  "description": {
+    "en": "In Discord desktop, open User Settings → Keybinds and add the shortcuts below.",
+    "ko": "Discord 데스크톱 → 사용자 설정 → 단축키에 아래 조합을 등록하세요."
+  },
+  "actions": [
+    { "id": "mute", "label": "Toggle microphone mute", "key": "M" },
+    { "id": "deafen", "label": "Toggle deafen", "key": "D" }
+  ]
+}

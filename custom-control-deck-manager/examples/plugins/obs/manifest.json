@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "id": "obs",
+  "name": "OBS Studio",
+  "actions": [
+    {
+      "id": "StartRecord",
+      "label": "Start recording",
+      "icon": "StartRecord"
+    },
+    {
+      "id": "PauseRecord",
+      "label": "Pause recording",
+      "icon": "PauseRecord"
+    },
+    {
+      "id": "ResumeRecord",
+      "label": "Resume recording",
+      "icon": "ResumeRecord"
+    },
+    {
+      "id": "ToggleRecordPause",
+      "label": "Toggle pause / resume",
+      "icon": "ToggleRecordPause"
+    },
+    {
+      "id": "StopRecord",
+      "label": "Stop recording",
+      "icon": "StopRecord"
+    }
+  ],
+  "languages": [
+    "en",
+    "ko"
+  ],
+  "origins": [
+    "ws://127.0.0.1:{port}"
+  ],
+  "probe": true
+}

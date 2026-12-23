@@ -1,0 +1,688 @@
+{
+  "schemaVersion": 1,
+  "composerVersion": "0.0.0",
+  "configuration": {
+    "id": "electron-app",
+    "delivery": null,
+    "communications": {
+      "backend": [
+        {
+          "protocol": "ipc",
+          "autoStart": true
+        }
+      ],
+      "frontend": [
+        {
+          "protocol": "ipc",
+          "autoStart": false
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "id": "common",
+      "version": "0.0.0",
+      "declarationHash": "f728f54c0929f9f77cd4b72bba8e6aae7af5010bfa862ae9896cbf0739655107",
+      "files": {
+        ".composer/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".gitignore": "6894732884b968520c179cf4ac80c191adfa9d7b48f4f35e2b05119c574868e3",
+        ".nvmrc": "d9f318747a126ce2247661af67852b185def7789492eabfad7bba322be087c33",
+        "AGENTS.md": "99ffddf059e4ad4851da8b56b4816442ac4b377a4793bdf43c1e19e8243002f7",
+        "docs/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "docs/managedFiles.md": "914a3de1a83867a7c13ebc2f5f7cbb7771de692c84d21728133aeaa8a28567d2",
+        "scripts/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "scripts/verify.mjs": "0abf83e8f2f948749c1416db1a8d6456c9395fe851f157c8fd5180c6cc8fc534",
+        "src/shared/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test/integration/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test/shared/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "id": "backend-common",
+      "version": "0.0.0",
+      "declarationHash": "f7ee20f209cbc13909da5b38d69aac4c710600673100f7dfededacacf5c17a5e",
+      "files": {
+        "docs/backend.md": "6ad8a2a2d5e440017ed11b41c07a14859bfeb1b30c0dffab712cdc0a79ead4fe",
+        "scripts/backendClean.mjs": "7fdf023546202e8a7a58d83f4723a45deddeab7e9296c4b1ae81ea10ab0c33cf",
+        "src/backend/bridge/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/backend/communications/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/backend/config/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/backend/config/communication.config.ts": "bcc06e2009a0fc21748820be26c5fccce3e181265417276ee71d6c95802c7fd2",
+        "src/backend/config/environment.config.ts": "548d2154ae9824097de8b24850eb31332293baa58bf3a52bc10735c7074a1674",
+        "src/backend/core/lifecycle/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/backend/core/lifecycle/communication.contract.ts": "d2cc84e0bfde316fbcf508b3547544c3757f46e83d40d4cd61d3ac9769a88715",
+        "src/backend/core/lifecycle/communication.runtime.ts": "550421e77e54efd06b39d52ba5ca375860226b79df34e6eed6db4304052757c7",
+        "src/backend/core/lifecycle/lifecycle.contract.ts": "35fd709cb538af377dbbf4ded4ec5197ae037e118bad5d1cca631bc61fc6ca41",
+        "src/backend/core/lifecycle/lifecycle.ts": "87cf3e57080927118032343c331c198eeec92fd0e4c2f17beef45759675b77d7",
+        "src/backend/core/runtime.ts": "df28afb5a1ccb2e75bba4e0dc574b451c7aeb573004e55988b79c2ac179ba4f9",
+        "src/backend/core/security/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/backend/repository/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/backend/services/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/backend/usecases/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/backend/utils/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/backend/utils/jsonMessage.util.ts": "344b7f780c8252452fe4c7b316cd4f59509df893d5dbbd3647a70699fb5681e7",
+        "test/backend/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test/backend/communication.test.ts": "d7b568db617f3fb6b059d1079cdd6cd9db67208fa70d000d7527b546c30ae5b5",
+        "test/backend/environment.test.ts": "da8b7b01d977ad43858035547d19fd7151ac6a37302722b4703f5d9775cd37bd",
+        "test/backend/lifecycle.test.ts": "8e7df75f40b78f1215bfbe1d4b4dcff40b2fe448cc21d31d5d9e409ff4356f9d",
+        "tsconfig.backend.base.json": "75ced488c671924b7028e12affb22a6ac385e834a0e6330c101b899be2760e9e",
+        "tsconfig.build.json": "8455a1b8b58e17a2b88040f540b6a61c5eb11e59e1b575573a60f11b57f1c844"
+      }
+    },
+    {
+      "id": "frontend-common",
+      "version": "0.0.0",
+      "declarationHash": "1467583be4357e133b6f0142e7d2bcc79145158ce36adea2f3dc12be2c45038e",
+      "files": {
+        "scripts/web.mjs": "0604a898fbe1739d31a14128a505478f99a3986d1ad25e87144bedfe4a20982d",
+        "src/frontend/apis/api.ts": "b32dfc0bdc0b033e543d8bf952768c4830fb8205baa6e852e8c345e3329a5a74",
+        "src/frontend/core/di/di.ts": "bea5306486e9a4489eed5c8f1af61e2a7efdba9f838c6a45b0d7062427bce8ee",
+        "src/frontend/core/di/lifecycle.contract.ts": "35fd709cb538af377dbbf4ded4ec5197ae037e118bad5d1cca631bc61fc6ca41",
+        "src/frontend/core/di/lifecycle.ts": "87cf3e57080927118032343c331c198eeec92fd0e4c2f17beef45759675b77d7",
+        "test/frontend/di.test.ts": "b41fa44eeca30400b14ffcef2cd9ebb75fa9854287747cf730c6403a90293d62",
+        "tsconfig.frontend.base.json": "d892ccf87e2bc62224450f64016dfea3828a6864d5caa3745cdb47d2a70fa266",
+        "tsconfig.frontend.test.json": "fb3991661db40d2cb0fe73a6aecb2f06508ab18aaeb2698448a0d4a2a907a369"
+      }
+    },
+    {
+      "id": "react-common",
+      "version": "0.0.0",
+      "declarationHash": "ec85115e4486942cc9d5072e8d920ec3dc8725470ab3d1970fa8268e45771a95",
+      "files": {
+        "scripts/renderer.mjs": "aba4630775cfc4f4f3be58734dc164f47a2252a40d8ba9adb24013789c30211d",
+        "src/frontend/core/di/diProvider.tsx": "b6ca7d6276cc4b890c039a813bab444dfd0780c1f47dad4cec67be6b2b0630a7",
+        "tsconfig.react.base.json": "1d0cc395f017d1997ecb2cba5c38c15d504ab682cb161b357340f3a8f56745fd"
+      }
+    },
+    {
+      "id": "electron-backend",
+      "version": "0.0.0",
+      "declarationHash": "a1146ff7238a7a624ea9234b1e64caf420b3a668a22cfff248032aa8d3e6bda7",
+      "files": {
+        "docs/electron.md": "55ddb3d85ff9876bcb1e74518ff5869801a479a9dd11003c38635706d75e7ec8",
+        "scripts/electronAreas.mjs": "4a59d417be27da3acb2665eba8a24df71e5bffcd7a8c65e42928aefeec5107d6",
+        "scripts/electronBuild.mjs": "9729b1e8cd964c29c665b516d48c97437ce71fb287726e269bf349dc6fb30f93",
+        "scripts/electronDev.mjs": "c905fd17440029d1387cad083e881e267d3ee0b8e5a563c11c4a242aa2e62c90",
+        "scripts/electronStart.mjs": "385d6530146b737b8d63145fda362ee2f964e37b61c94e226aa9cc1317e8546e",
+        "scripts/electronTarget.mjs": "ad97166bbb9eda4ebbe6268bed654b265288eff3d78906d9f8c66be5d666fdf1",
+        "scripts/setupElectron.mjs": "abd72d8b500afd134f7618e886c09e9dfe576a8600bb161171825ae84c402a6c",
+        "src/backend/core/di.ts": "7cd657f8ff5b61dd765b6721df47ca26b8791eaaf5a286b2f664e9da3e12e30a",
+        "src/backend/core/electronTarget.ts": "05a8a989a3422ed164472d02e2b02cc1e06c02e760fd18d7602dc591225cf174",
+        "src/backend/core/window.service.ts": "0b2975bcfb76ab9752bdcc50cf7c6560fb6c774b33ad92d75d567e851655e661",
+        "src/backend/index.ts": "359df0581eb84b1d09fe8c00844710403718d6813ae6e3984fb8f65a1912ef94",
+        "src/preload/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/preload/index.ts": "2986b7c178652d796d230af45654d671cc179694f631793c1c1724c6591778d4",
+        "src/shared/ipc.contract.ts": "2b3e0d49a3cd5caf66d036985a303b27ad631d4f3f9dae01c7ce48a23ffc9a5d",
+        "tsconfig.json": "bfa2b34aa643063ccaed7dee55760d15a7775f6660ccfb57d87bd61d6b76f239",
+        "tsconfig.preload.json": "087ddef8759b861b8a129c345069474a619cabc23d52ff27d6b04d31fa142338"
+      }
+    },
+    {
+      "id": "frontend",
+      "version": "0.0.0",
+      "declarationHash": "214d2bace43c33f1f189f2494fa9b1b9283e5e1535efbe68f051a68f20d7e439",
+      "files": {
+        "docs/frontend.md": "834a71c1f8f5dde5f21c7c2d10b4152fd1e7e55eca28ab27a8333a4e63df00ea",
+        "scripts/webTarget.mjs": "72e47aebd37c598f9d396b9b36d81c0973204017542370264920b00dcd41f978",
+        "src/frontend/apis/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/frontend/components/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/frontend/core/di/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/frontend/index.html": "cc4ad5d528d3e6e89f6d0f371a09639f4a1303dced4eedc25849039d6b51798e",
+        "src/frontend/main.tsx": "5adb64703a1d9d3239808f22b5baa20276db9bb35f363f12b8bbd01d12421604",
+        "src/frontend/resource/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/frontend/scenes/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/frontend/services/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/frontend/utils/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test/frontend/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tsconfig.frontend.json": "4e477b5d09e338b3a3e1357c4a6beff6ad02fe871b10c36d2e44d9a0395432c6"
+      }
+    },
+    {
+      "id": "electron-app",
+      "version": "0.0.0",
+      "declarationHash": "b7fc2eb8ff0a2863fe818890d6b3baa681d8dc5967dc9a532f8dc8db962a2732",
+      "files": {
+        "README.md": "2f2da660f49d3eb49a9af02f8cfd9286a40c3bb3431481f72975a3d4209662ea",
+        "scripts/electronTarget.mjs": "26599bfb3807b9bed089c5e42880ba00c546f898e26c7c35607ee0add76fb497",
+        "scripts/webTarget.mjs": "eb6394c69b62bb26d81a6fce1f021394f47ddd2831498b91eb6e76b6250dfc90",
+        "src/backend/core/electronTarget.ts": "95464acc433151651f0039888c817b9f1c57b7fbb8e342d94eedb12ffe82458d"
+      }
+    },
+    {
+      "id": "ipc",
+      "version": "0.0.0",
+      "declarationHash": "58b45cc76ca98a63bdfe424b2d7aaefb15ae316da23c2fcdf6d21327c7f823b8",
+      "files": {
+        "docs/ipc.md": "30a54106ce3e1ff57a993e3e37a1fbe296c2b4b2f100d452adc4617b99e113f6",
+        "docs/validation/ipcValidation.md": "944868b64f7fc227a263bd07bb4cb33bfdea0ee8f52a3a53161b1767d96f5d91",
+        "src/backend/communications/ipc/createIpc.ts": "b04e516a05931ea7719db9ecebc3f3b5bff9729b6801cdb850ee29ca73a7ec72",
+        "src/backend/communications/ipc/ipc.communication.ts": "e6d673de742a5c6a253fed4880cfbd2b1a368b8a25860e09e544c48865fb8931",
+        "src/backend/config/ipc.config.ts": "00d57969a75af1740e4f5431eb603e170fa5f3f35c06ef6dbaf80f5626dac904",
+        "test/backend/ipc.test.ts": "e97c400e95df3aa36ae76db3a86a80d7629f4736941291c166a7e4e59d0fadde"
+      }
+    },
+    {
+      "id": "ipc-client",
+      "version": "0.0.0",
+      "declarationHash": "7c33027d12f5a33f702e5ea31c1e160a5324d8d71442f50ab67f4348a96babfc",
+      "files": {
+        "docs/ipcClient.md": "b0254a4fd1f27c657f08411e9001bcd54f06356af7a53a711fca99002bfe2e0d",
+        "docs/validation/ipcClientValidation.md": "dede76a88ece9fe609852b49daac0f4ac01ee51ac9ab90b35f7665a0b96698fd",
+        "src/frontend/apis/ipc.api.ts": "2c49b387be7ba9346795532f798a2f26e1eb4c25e39a24b7bca8590a67b28270",
+        "src/frontend/apis/ipc.d.ts": "c40343d790ea65b7c72f7c43255b8f008feb95af2d22fcb2a7e7be44876f853f",
+        "test/frontend/ipc.test.ts": "e9c66d4c8dd68c8bf2c8c9acbb2765ae0c948477c5f228a5ebcbd7c5783da82e"
+      }
+    }
+  ],
+  "pendingComponents": [],
+  "files": {
+    ".composer/.gitkeep": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".gitignore": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "6894732884b968520c179cf4ac80c191adfa9d7b48f4f35e2b05119c574868e3"
+    },
+    ".nvmrc": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "d9f318747a126ce2247661af67852b185def7789492eabfad7bba322be087c33"
+    },
+    "AGENTS.md": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "99ffddf059e4ad4851da8b56b4816442ac4b377a4793bdf43c1e19e8243002f7"
+    },
+    "docs/.gitkeep": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/managedFiles.md": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "914a3de1a83867a7c13ebc2f5f7cbb7771de692c84d21728133aeaa8a28567d2"
+    },
+    "scripts/.gitkeep": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "scripts/verify.mjs": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "0abf83e8f2f948749c1416db1a8d6456c9395fe851f157c8fd5180c6cc8fc534"
+    },
+    "src/shared/.gitkeep": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test/integration/.gitkeep": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test/shared/.gitkeep": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/backend.md": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "6ad8a2a2d5e440017ed11b41c07a14859bfeb1b30c0dffab712cdc0a79ead4fe"
+    },
+    "scripts/backendClean.mjs": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "7fdf023546202e8a7a58d83f4723a45deddeab7e9296c4b1ae81ea10ab0c33cf"
+    },
+    "src/backend/bridge/.gitkeep": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/backend/communications/.gitkeep": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/backend/config/.gitkeep": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/backend/config/communication.config.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "bcc06e2009a0fc21748820be26c5fccce3e181265417276ee71d6c95802c7fd2"
+    },
+    "src/backend/config/environment.config.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "548d2154ae9824097de8b24850eb31332293baa58bf3a52bc10735c7074a1674"
+    },
+    "src/backend/core/lifecycle/.gitkeep": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/backend/core/lifecycle/communication.contract.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "d2cc84e0bfde316fbcf508b3547544c3757f46e83d40d4cd61d3ac9769a88715"
+    },
+    "src/backend/core/lifecycle/communication.runtime.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "550421e77e54efd06b39d52ba5ca375860226b79df34e6eed6db4304052757c7"
+    },
+    "src/backend/core/lifecycle/lifecycle.contract.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "35fd709cb538af377dbbf4ded4ec5197ae037e118bad5d1cca631bc61fc6ca41"
+    },
+    "src/backend/core/lifecycle/lifecycle.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "87cf3e57080927118032343c331c198eeec92fd0e4c2f17beef45759675b77d7"
+    },
+    "src/backend/core/runtime.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "df28afb5a1ccb2e75bba4e0dc574b451c7aeb573004e55988b79c2ac179ba4f9"
+    },
+    "src/backend/core/security/.gitkeep": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/backend/repository/.gitkeep": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/backend/services/.gitkeep": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/backend/usecases/.gitkeep": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/backend/utils/.gitkeep": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/backend/utils/jsonMessage.util.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "344b7f780c8252452fe4c7b316cd4f59509df893d5dbbd3647a70699fb5681e7"
+    },
+    "test/backend/.gitkeep": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test/backend/communication.test.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "d7b568db617f3fb6b059d1079cdd6cd9db67208fa70d000d7527b546c30ae5b5"
+    },
+    "test/backend/environment.test.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "da8b7b01d977ad43858035547d19fd7151ac6a37302722b4703f5d9775cd37bd"
+    },
+    "test/backend/lifecycle.test.ts": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "8e7df75f40b78f1215bfbe1d4b4dcff40b2fe448cc21d31d5d9e409ff4356f9d"
+    },
+    "tsconfig.backend.base.json": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "75ced488c671924b7028e12affb22a6ac385e834a0e6330c101b899be2760e9e"
+    },
+    "tsconfig.build.json": {
+      "owner": "backend-common",
+      "policy": "user",
+      "hash": "8455a1b8b58e17a2b88040f540b6a61c5eb11e59e1b575573a60f11b57f1c844"
+    },
+    "scripts/web.mjs": {
+      "owner": "frontend-common",
+      "policy": "user",
+      "hash": "0604a898fbe1739d31a14128a505478f99a3986d1ad25e87144bedfe4a20982d"
+    },
+    "src/frontend/apis/api.ts": {
+      "owner": "frontend-common",
+      "policy": "user",
+      "hash": "b32dfc0bdc0b033e543d8bf952768c4830fb8205baa6e852e8c345e3329a5a74"
+    },
+    "src/frontend/core/di/di.ts": {
+      "owner": "frontend-common",
+      "policy": "user",
+      "hash": "e79e5e6809ce1a7034f9daaee12eb4ebb113abbb1118bcdb0936c0082d3256cd"
+    },
+    "src/frontend/core/di/lifecycle.contract.ts": {
+      "owner": "frontend-common",
+      "policy": "user",
+      "hash": "35fd709cb538af377dbbf4ded4ec5197ae037e118bad5d1cca631bc61fc6ca41"
+    },
+    "src/frontend/core/di/lifecycle.ts": {
+      "owner": "frontend-common",
+      "policy": "user",
+      "hash": "87cf3e57080927118032343c331c198eeec92fd0e4c2f17beef45759675b77d7"
+    },
+    "test/frontend/di.test.ts": {
+      "owner": "frontend-common",
+      "policy": "user",
+      "hash": "b41fa44eeca30400b14ffcef2cd9ebb75fa9854287747cf730c6403a90293d62"
+    },
+    "tsconfig.frontend.base.json": {
+      "owner": "frontend-common",
+      "policy": "user",
+      "hash": "d892ccf87e2bc62224450f64016dfea3828a6864d5caa3745cdb47d2a70fa266"
+    },
+    "tsconfig.frontend.test.json": {
+      "owner": "frontend-common",
+      "policy": "user",
+      "hash": "fb3991661db40d2cb0fe73a6aecb2f06508ab18aaeb2698448a0d4a2a907a369"
+    },
+    "scripts/renderer.mjs": {
+      "owner": "react-common",
+      "policy": "user",
+      "hash": "aba4630775cfc4f4f3be58734dc164f47a2252a40d8ba9adb24013789c30211d"
+    },
+    "src/frontend/core/di/diProvider.tsx": {
+      "owner": "react-common",
+      "policy": "user",
+      "hash": "b6ca7d6276cc4b890c039a813bab444dfd0780c1f47dad4cec67be6b2b0630a7"
+    },
+    "tsconfig.react.base.json": {
+      "owner": "react-common",
+      "policy": "user",
+      "hash": "1d0cc395f017d1997ecb2cba5c38c15d504ab682cb161b357340f3a8f56745fd"
+    },
+    "docs/electron.md": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "55ddb3d85ff9876bcb1e74518ff5869801a479a9dd11003c38635706d75e7ec8"
+    },
+    "scripts/electronAreas.mjs": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "4a59d417be27da3acb2665eba8a24df71e5bffcd7a8c65e42928aefeec5107d6"
+    },
+    "scripts/electronBuild.mjs": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "9729b1e8cd964c29c665b516d48c97437ce71fb287726e269bf349dc6fb30f93"
+    },
+    "scripts/electronDev.mjs": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "c905fd17440029d1387cad083e881e267d3ee0b8e5a563c11c4a242aa2e62c90"
+    },
+    "scripts/electronStart.mjs": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "385d6530146b737b8d63145fda362ee2f964e37b61c94e226aa9cc1317e8546e"
+    },
+    "scripts/electronTarget.mjs": {
+      "owner": "electron-app",
+      "policy": "user",
+      "hash": "26599bfb3807b9bed089c5e42880ba00c546f898e26c7c35607ee0add76fb497",
+      "previousOwner": "electron-backend"
+    },
+    "scripts/setupElectron.mjs": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "abd72d8b500afd134f7618e886c09e9dfe576a8600bb161171825ae84c402a6c"
+    },
+    "src/backend/core/di.ts": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "b16ecd26bc13d70185f3fec859c5d2db1c874da7f5414cebe79b5c6a82dbd334"
+    },
+    "src/backend/core/electronTarget.ts": {
+      "owner": "electron-app",
+      "policy": "user",
+      "hash": "95464acc433151651f0039888c817b9f1c57b7fbb8e342d94eedb12ffe82458d",
+      "previousOwner": "electron-backend"
+    },
+    "src/backend/core/window.service.ts": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "0b2975bcfb76ab9752bdcc50cf7c6560fb6c774b33ad92d75d567e851655e661"
+    },
+    "src/backend/index.ts": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "359df0581eb84b1d09fe8c00844710403718d6813ae6e3984fb8f65a1912ef94"
+    },
+    "src/preload/.gitkeep": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/preload/index.ts": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "2986b7c178652d796d230af45654d671cc179694f631793c1c1724c6591778d4"
+    },
+    "src/shared/ipc.contract.ts": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "2b3e0d49a3cd5caf66d036985a303b27ad631d4f3f9dae01c7ce48a23ffc9a5d"
+    },
+    "tsconfig.json": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "bfa2b34aa643063ccaed7dee55760d15a7775f6660ccfb57d87bd61d6b76f239"
+    },
+    "tsconfig.preload.json": {
+      "owner": "electron-backend",
+      "policy": "user",
+      "hash": "087ddef8759b861b8a129c345069474a619cabc23d52ff27d6b04d31fa142338"
+    },
+    "docs/frontend.md": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "834a71c1f8f5dde5f21c7c2d10b4152fd1e7e55eca28ab27a8333a4e63df00ea"
+    },
+    "scripts/webTarget.mjs": {
+      "owner": "electron-app",
+      "policy": "user",
+      "hash": "eb6394c69b62bb26d81a6fce1f021394f47ddd2831498b91eb6e76b6250dfc90",
+      "previousOwner": "frontend"
+    },
+    "src/frontend/apis/.gitkeep": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/frontend/components/.gitkeep": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/frontend/core/di/.gitkeep": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/frontend/index.html": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "cc4ad5d528d3e6e89f6d0f371a09639f4a1303dced4eedc25849039d6b51798e"
+    },
+    "src/frontend/main.tsx": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "5adb64703a1d9d3239808f22b5baa20276db9bb35f363f12b8bbd01d12421604"
+    },
+    "src/frontend/resource/.gitkeep": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/frontend/scenes/.gitkeep": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/frontend/services/.gitkeep": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "src/frontend/utils/.gitkeep": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test/frontend/.gitkeep": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tsconfig.frontend.json": {
+      "owner": "frontend",
+      "policy": "user",
+      "hash": "4e477b5d09e338b3a3e1357c4a6beff6ad02fe871b10c36d2e44d9a0395432c6"
+    },
+    "README.md": {
+      "owner": "electron-app",
+      "policy": "user",
+      "hash": "8e51f67f02d0768400e9f1a1dcb3b48b6b2fa0d5f691ea2c78770b4ceaef9cdf"
+    },
+    "docs/ipc.md": {
+      "owner": "ipc",
+      "policy": "user",
+      "hash": "30a54106ce3e1ff57a993e3e37a1fbe296c2b4b2f100d452adc4617b99e113f6"
+    },
+    "docs/validation/ipcValidation.md": {
+      "owner": "ipc",
+      "policy": "user",
+      "hash": "944868b64f7fc227a263bd07bb4cb33bfdea0ee8f52a3a53161b1767d96f5d91"
+    },
+    "src/backend/communications/ipc/createIpc.ts": {
+      "owner": "ipc",
+      "policy": "user",
+      "hash": "b04e516a05931ea7719db9ecebc3f3b5bff9729b6801cdb850ee29ca73a7ec72"
+    },
+    "src/backend/communications/ipc/ipc.communication.ts": {
+      "owner": "ipc",
+      "policy": "user",
+      "hash": "e6d673de742a5c6a253fed4880cfbd2b1a368b8a25860e09e544c48865fb8931"
+    },
+    "src/backend/config/ipc.config.ts": {
+      "owner": "ipc",
+      "policy": "user",
+      "hash": "00d57969a75af1740e4f5431eb603e170fa5f3f35c06ef6dbaf80f5626dac904"
+    },
+    "test/backend/ipc.test.ts": {
+      "owner": "ipc",
+      "policy": "user",
+      "hash": "e97c400e95df3aa36ae76db3a86a80d7629f4736941291c166a7e4e59d0fadde"
+    },
+    "docs/ipcClient.md": {
+      "owner": "ipc-client",
+      "policy": "user",
+      "hash": "b0254a4fd1f27c657f08411e9001bcd54f06356af7a53a711fca99002bfe2e0d"
+    },
+    "docs/validation/ipcClientValidation.md": {
+      "owner": "ipc-client",
+      "policy": "user",
+      "hash": "dede76a88ece9fe609852b49daac0f4ac01ee51ac9ab90b35f7665a0b96698fd"
+    },
+    "src/frontend/apis/ipc.api.ts": {
+      "owner": "ipc-client",
+      "policy": "user",
+      "hash": "2c49b387be7ba9346795532f798a2f26e1eb4c25e39a24b7bca8590a67b28270"
+    },
+    "src/frontend/apis/ipc.d.ts": {
+      "owner": "ipc-client",
+      "policy": "user",
+      "hash": "c40343d790ea65b7c72f7c43255b8f008feb95af2d22fcb2a7e7be44876f853f"
+    },
+    "test/frontend/ipc.test.ts": {
+      "owner": "ipc-client",
+      "policy": "user",
+      "hash": "e9c66d4c8dd68c8bf2c8c9acbb2765ae0c948477c5f228a5ebcbd7c5783da82e"
+    },
+    "src/shared/ipcRoutes.manifest.ts": {
+      "owner": "electron-backend",
+      "policy": "generated",
+      "hash": "a122148d2a7ee8b14ffffc1bfb088f5b8c368131bc74340fa7238c36c60341dd"
+    },
+    "package.json": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "889507ce0a4cd3fbb8f11e9f0f77187c8ff3626eb177d228f2c7c7699c9cf7ed"
+    },
+    ".env.example": {
+      "owner": "common",
+      "policy": "user",
+      "hash": "876a8a127ce73cf7eb952d750387fb3ed1b532295bbb32ceb755833686133abb"
+    }
+  },
+  "managedEntries": {
+    "dependencies": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1"
+    },
+    "devDependencies": {
+      "typescript": "7.0.2",
+      "@types/node": "24.19.2",
+      "vite": "8.3.8",
+      "@types/react": "19.3.0",
+      "@types/react-dom": "19.3.0",
+      "@vitejs/plugin-react": "6.3.0",
+      "electron": "45.3.0"
+    },
+    "scripts": {
+      "verify": "node scripts/verify.mjs",
+      "test:backend": "node --test --test-skip-pattern=\"^slow:\" \"test/backend/**/*.test.ts\" \"test/shared/**/*.test.ts\" \"test/integration/**/*.test.ts\"",
+      "dev:frontend": "node scripts/web.mjs dev",
+      "start:frontend": "node scripts/web.mjs preview",
+      "check:frontend": "tsc --project tsconfig.frontend.json && tsc --project tsconfig.frontend.test.json",
+      "test:frontend": "node --test \"test/frontend/**/*.test.ts\"",
+      "build:frontend": "tsc --project tsconfig.frontend.json && node scripts/web.mjs build",
+      "setup:electron": "node scripts/setupElectron.mjs",
+      "check:backend": "tsc --project tsconfig.json && tsc --project tsconfig.preload.json",
+      "build:backend": "node scripts/backendClean.mjs && tsc --project tsconfig.build.json && node scripts/electronBuild.mjs",
+      "dev": "node scripts/electronDev.mjs",
+      "start": "node scripts/electronStart.mjs",
+      "check": "node scripts/electronAreas.mjs check",
+      "test": "node scripts/electronAreas.mjs test",
+      "build": "node scripts/electronAreas.mjs build"
+    },
+    "environment": {
+      "WEB_HOST": {
+        "description": "개발/preview IP 또는 localhost. 기본 127.0.0.1",
+        "required": false,
+        "secret": false
+      },
+      "WEB_PORT": {
+        "description": "개발 포트 1~65535. 기본 5173",
+        "required": false,
+        "secret": false
+      },
+      "WEB_PREVIEW_PORT": {
+        "description": "로컬 preview 포트 1~65535. 기본 4173",
+        "required": false,
+        "secret": false
+      }
+    }
+  }
+}

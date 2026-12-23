@@ -1,0 +1,93 @@
+{
+  "name": "custom-stream-deck",
+  "version": "0.0.0",
+  "description": "Custom Control Deck Manager desktop application",
+  "author": "Custom Control Deck",
+  "private": true,
+  "type": "module",
+  "main": "dist/backend/index.js",
+  "engines": {
+    "node": ">=24.22.1"
+  },
+  "scripts": {
+    "verify": "node scripts/verify.mjs",
+    "test:backend": "node --test --test-skip-pattern=\"^slow:\" \"test/backend/**/*.test.ts\" \"test/shared/**/*.test.ts\" \"test/integration/**/*.test.ts\"",
+    "dev:frontend": "node scripts/web.mjs dev",
+    "start:frontend": "node scripts/web.mjs preview",
+    "check:frontend": "tsc --project tsconfig.frontend.json && tsc --project tsconfig.frontend.test.json",
+    "test:frontend": "node --test \"test/frontend/**/*.test.ts\"",
+    "build:frontend": "tsc --project tsconfig.frontend.json && node scripts/web.mjs build",
+    "setup:electron": "node scripts/setupElectron.mjs",
+    "check:backend": "tsc --project tsconfig.json && tsc --project tsconfig.preload.json",
+    "build:backend": "node scripts/backendClean.mjs && tsc --project tsconfig.build.json && node scripts/electronBuild.mjs",
+    "dev": "node scripts/electronDev.mjs",
+    "start": "node scripts/electronStart.mjs",
+    "check": "node scripts/electronAreas.mjs check",
+    "test": "node scripts/electronAreas.mjs test",
+    "build": "node scripts/electronAreas.mjs build",
+    "build:dmg": "npm run build && electron-builder --mac dmg",
+    "build:exe": "npm run build && electron-builder --win nsis",
+    "build:linux": "npm run build && electron-builder --linux",
+    "build:desktop": "npm run build && electron-builder --mac dmg --win nsis --linux"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.3.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  },
+  "build": {
+    "appId": "com.crowdeck.manager",
+    "productName": "Custom Control Deck Manager",
+    "directories": {
+      "output": "release"
+    },
+    "extraResources": [
+      "MATERIAL-LICENSE.txt",
+      { "from": "examples/plugins", "to": "examples/plugins", "filter": ["**/*.json", "**/*.js"] }
+    ],
+    "files": [
+      "dist/**/*",
+      "src/frontend/resource/appIcon.png",
+      "package.json"
+    ],
+    "mac": {
+      "icon": "build/icon.icns",
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.utilities",
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "Mac 내장 화면의 밝기 키를 보내려면 System Events 제어가 필요합니다.",
+        "NSBluetoothAlwaysUsageDescription": "Custom Control Deck 기기와 BLE로 연결하기 위해 Bluetooth 권한이 필요합니다."
+      }
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        { "target": "AppImage", "arch": ["x64", "arm64"] }
+      ],
+      "artifactName": "Custom-Control-Deck-Manager-${version}-linux-${arch}.${ext}",
+      "category": "Utility",
+      "icon": "src/frontend/resource/appIcon.png",
+      "executableArgs": []
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

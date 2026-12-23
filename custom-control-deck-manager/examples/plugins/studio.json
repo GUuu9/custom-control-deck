@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "studio-scenes",
+  "name": "OBS scenes",
+  "description": {
+    "en": "In OBS Studio, open Settings → Hotkeys and assign the shortcuts below to the corresponding scenes.",
+    "ko": "OBS Studio의 설정 → 단축키에서 각 장면 전환에 아래 단축키를 지정하세요."
+  },
+  "actions": [
+    { "id": "camera", "label": "Camera scene", "key": "1" },
+    { "id": "desktop", "label": "Screen sharing scene", "key": "2" }
+  ]
+}
